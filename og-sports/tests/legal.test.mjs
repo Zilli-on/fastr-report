@@ -26,7 +26,7 @@ test('favicon and app icons are the brand kit originals', async () => {
 
 test('legal notice carries only documented company facts', () => {
   const imprint = html.split('id="imprint-dialog"')[1].split('</dialog>')[0];
-  for (const fact of ['OG Sports GmbH', 'Wollzeile 22/12, 1010 Wien', 'Fabien Damböck', 'Sportveranstaltungen', 'Handelsgericht Wien, Eintragung beantragt']) {
+  for (const fact of ['OG Sports GmbH in Gründung', 'Wollzeile 22/12, 1010 Wien', 'Fabien Damböck', 'Sportveranstaltungen', 'Handelsgericht Wien, Eintragung beantragt']) {
     assert.ok(imprint.includes(fact), fact);
   }
   assert.doesNotMatch(imprint, /FN\s?\d|ATU\d|geb\.|1998|Wiesenfeld|Garai/, 'no invented register number, no private data');
