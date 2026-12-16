@@ -528,6 +528,10 @@ dialog::backdrop { background: rgba(14, 15, 13, .55); backdrop-filter: blur(6px)
 .notes-inner h2 { font-size: var(--t-l); margin-bottom: 18px; }
 .notes-inner h3 { margin: 30px 0 8px; font-size: 1rem; font-weight: 650; }
 .notes-inner p { color: #34372f; }
+.imprint-facts { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); gap: 8px 20px; margin: 18px 0 0; color: #34372f; }
+.imprint-facts dt { font-weight: 650; }
+.imprint-facts dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .imprint-facts { grid-template-columns: 1fr; gap: 2px; } .imprint-facts dd { margin-bottom: 10px; } }
 .notes-photo-links { display: flex; flex-direction: column; margin-top: 18px; border-top: 1px solid var(--rule); }
 .notes-photo-links a, .notes-photo-links button { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid var(--rule); font-size: .875rem; text-align: left; }
 .source-link { text-decoration: underline; text-underline-offset: 4px; }
