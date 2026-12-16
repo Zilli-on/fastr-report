@@ -133,7 +133,6 @@ ol, ul { padding: 0; list-style: none; }
 .hero-photo { position: absolute; inset: 0; z-index: -1; }
 .hero-photo > img, .hero-photo > picture > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; filter: grayscale(.95) contrast(.88) brightness(.72); }
 .hero-veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .24), transparent 34%, transparent 58%, rgba(0, 0, 0, .5)); }
-.hero-kicker { position: absolute; top: 132px; left: var(--gutter); right: var(--gutter); display: flex; justify-content: space-between; gap: 24px; }
 .hero-title {
   position: absolute; left: var(--gutter); bottom: 150px; margin: 0; user-select: none;
   /* live text: 'greatness.' is 4.13 em wide in Archivo 300; fits the width and, on short windows, the height */
@@ -190,10 +189,9 @@ ol, ul { padding: 0; list-style: none; }
 
 /* 6c ─ The temple: Own Greatness above, Original Grind below, five pillars between. The one symmetric chapter. */
 .temple { padding: var(--chapter) var(--gutter) clamp(64px, 7vw, 112px); background: var(--paper); text-align: center; }
-.temple-head { display: flex; flex-direction: column; align-items: center; gap: 24px; margin-bottom: clamp(48px, 6vw, 96px); }
-.temple-head .label { color: var(--muted); }
-.temple h2 { font-size: var(--t-xl); }
-.temple-note { max-width: 44ch; font-size: var(--t-lead); line-height: 1.45; color: var(--muted); }
+.temple-head { margin-bottom: 32px; }
+@media (min-width: 900px) { .temple-head { margin-bottom: 48px; } }
+.temple h2 { font-size: clamp(32px, 4vw, 64px); }
 .inscription { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 40px); font: 600 clamp(.6875rem, .85vw, .875rem)/1 var(--wide); font-stretch: 125%; letter-spacing: .55em; text-transform: uppercase; }
 .inscription span { padding-left: .55em; white-space: nowrap; }
 .inscription::before, .inscription::after { content: ''; flex: 1; height: 1px; background: var(--text); }
@@ -562,8 +560,6 @@ dialog::backdrop { background: rgba(14, 15, 13, .55); backdrop-filter: blur(6px)
   .menu-button { display: flex; }
   .hero { min-height: 560px; }
   .hero-photo > img, .hero-photo > picture > img { object-position: 54% 50%; }
-  .hero-kicker { top: 98px; }
-  .hero-kicker span:last-child { text-align: right; }
   .hero-title { font-size: calc(min(100vw - 2 * var(--gutter), (max(100svh, 560px) - 290px) * 2) / 4.15); bottom: 168px; }
   .hero-foot { grid-template-columns: 1fr auto; gap: 8px 16px; padding-bottom: 14px; }
   .hero-note { grid-column: 1 / -1; }
@@ -636,11 +632,9 @@ dialog::backdrop { background: rgba(14, 15, 13, .55); backdrop-filter: blur(6px)
 }
 @media (max-width: 420px) {
   :root { --t-xl: clamp(2rem, 10.5vw, 2.75rem); }
-  .hero-kicker { flex-direction: column; gap: 4px; }
   .hero-foot > * { min-width: 0; }
   .media-info { flex: none; } /* keeps its 44 px target when the caption shrinks */
   .hero-title { bottom: 200px; } /* the foot wraps to three rows on the narrowest phones */
-  .hero-kicker span:last-child { text-align: left; }
   .frame-caption > :last-child { text-align: left; }
   .tile figcaption { flex-direction: column; align-items: flex-start; gap: 6px; }
 }

@@ -61,7 +61,7 @@ MEASURE = r"""() => {
     projects: [...document.querySelectorAll('#projects > .project')].map(e => e.dataset.key),
     headings: [...document.querySelectorAll('main h2:not(.sr-only), main h3')].map(e => ({text: e.textContent.trim().slice(0, 40), client: e.clientWidth, scroll: e.scrollWidth, right: e.getBoundingClientRect().right})),
     own: box(document.querySelector('.word-own')), greatness: box(document.querySelector('.word-greatness')),
-    heroFoot: box(document.querySelector('.hero-foot')), heroBox: box(hero), kicker: box(document.querySelector('.hero-kicker')),
+    heroFoot: box(document.querySelector('.hero-foot')), heroBox: box(hero), header: box(document.querySelector('.site-header')),
     beyond: [...document.querySelectorAll('main p, main h2, main h3, main li, main figcaption, main button, footer p, footer button, footer a')]
       .filter(e => e.getClientRects().length && !e.closest('.sr-only'))
       .map(e => ({t: (e.textContent || '').trim().slice(0, 40), r: e.getBoundingClientRect().right, l: e.getBoundingClientRect().left}))
@@ -214,7 +214,7 @@ def site(browser, base, report):
             (where, m["headings"]),
         )
         check(not m["beyond"], (where, "text outside the viewport", m["beyond"]))
-        own, great, foot, kick = m["own"], m["greatness"], m["heroFoot"], m["kicker"]
+        own, great, foot, header = m["own"], m["greatness"], m["heroFoot"], m["header"]
         check(own["bottom"] <= great["y"] + 1, (where, "hero words overlap"))
         check(great["right"] <= width - 8, (where, "greatness touches the edge", great))
         check(
@@ -222,8 +222,8 @@ def site(browser, base, report):
             (where, "hero title collides with the foot rule", great, foot),
         )
         check(
-            own["y"] >= kick["bottom"] + 8,
-            (where, "hero title collides with the kicker", own, kick),
+            own["y"] >= header["bottom"] + 8,
+            (where, "hero title collides with the header", own, header),
         )
         for selector in (
             "#world-title",
