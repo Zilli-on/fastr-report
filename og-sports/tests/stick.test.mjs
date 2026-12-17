@@ -41,19 +41,13 @@ test('STICK is a bounded GLB with the five source-derived assembly meshes', asyn
   assert.ok(gltf.buffers.every(b => !b.uri), 'all geometry embedded');
 });
 
-test('STICK keeps fallback, translated DOM phases, controls and shop outside canvas', () => {
-  const stick = html.split('id="stick"')[1].split('</article>')[0];
+test('STICK on the v5 page: the shop render, labelled, no dimensions, no CAD claim', () => {
+  const stick = html.split('id="stick"')[1].split('</details>')[0];
   assert.match(stick, /assets\/stick-lime.jpg/);
-  assert.equal((stick.match(/class="stick-step"/g) || []).length, 3);
-  assert.equal((stick.match(/data-stick-phase=/g) || []).length, 3);
-  assert.equal((stick.match(/data-part=/g) || []).length, 5);
-  assert.match(stick, /3D-Produktvisualisierung/);
+  assert.match(stick, /Produktvisualisierung/);
   assert.match(stick, /href="https:\/\/fastr30.com\/shop"/);
-  assert.match(stick, /<canvas[^>]*><\/canvas>/);
-  assert.doesNotMatch(html + boot, /CAD-Entwurf|\b\d+(?:[.,]\d+)?\s*mm\b/i);
-  assert.match(boot, /rootMargin: '500px 0px'/);
-  assert.match(boot, /started \|\| reduced.matches/);
-  assert.match(viewer, /Math.min\(devicePixelRatio, 2\)/);
+  assert.doesNotMatch(html + boot, /CAD-Entwurf|\d+(?:[.,]\d+)?\s*mm/i);
+  // the 3D viewer is not on the v5 page; its files stay intact for a later decision
   assert.match(viewer, /webglcontextlost/);
 });
 
