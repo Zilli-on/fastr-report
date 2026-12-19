@@ -1,4 +1,4 @@
-/* OG SPORTS v5 — progressive enhancement only. Without JS every station, text and image stays readable. */
+/* OG SPORTS v6 — progressive enhancement only. Without JS every station, text and image stays readable. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -29,6 +29,43 @@
     }, { rootMargin: '0px 0px -12% 0px' });
     revealed.forEach(el => io.observe(el));
   } else revealed.forEach(el => el.classList.add('is-in'));
+
+  /* v6 — the box. The screen is its front wall; moving the eye (perspective-origin) with the pointer or the
+     phone's tilt approximates head-coupled perspective: look from the right and you see more of the left wall.
+     Without input the eye drifts slowly. Scrolling carries the entry world towards you. Reduced motion: still. */
+  if (!reduced.matches) {
+    const entry = document.getElementById('start');
+    let tx = 0, ty = 0, cx = 0, cy = 0, lastInput = -1e9, running = false;
+    const aim = (nx, ny) => { tx = nx * innerWidth * 0.24; ty = ny * innerHeight * 0.16; lastInput = performance.now(); wake(); };
+    addEventListener('pointermove', e => { if (e.pointerType === 'mouse') aim(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); }, { passive: true });
+    document.addEventListener('pointerleave', () => aim(0, 0));
+    addEventListener('deviceorientation', e => {
+      if (e.gamma == null || e.beta == null) return;
+      const clamp = v => Math.max(-0.5, Math.min(0.5, v));
+      aim(clamp(e.gamma / 50), clamp((e.beta - 45) / 60));
+    }, { passive: true });
+    function frame(now) {
+      if (document.hidden) { running = false; return; }
+      if (now - lastInput > 4000) { const t = now / 1000; tx = Math.sin(t * 0.21) * innerWidth * 0.07; ty = Math.cos(t * 0.17) * innerHeight * 0.05; }
+      cx += (tx - cx) * 0.07; cy += (ty - cy) * 0.07;
+      root.style.setProperty('--hx', cx.toFixed(1) + 'px');
+      root.style.setProperty('--hy', cy.toFixed(1) + 'px');
+      requestAnimationFrame(frame);
+    }
+    function wake() { if (!running && !document.hidden) { running = true; requestAnimationFrame(frame); } }
+    document.addEventListener('visibilitychange', wake);
+    wake();
+    let lastP = -1;
+    const dolly = () => {
+      const p = Math.min(1, Math.max(0, scrollY / innerHeight));
+      if (p === lastP) return;
+      lastP = p;
+      entry.style.setProperty('--dolly', Math.round(p * 560) + 'px');
+      entry.style.setProperty('--fade', Math.max(0, 1 - p * 1.35).toFixed(3));
+    };
+    addEventListener('scroll', dolly, { passive: true });
+    dolly();
+  }
 
   /* The connection: one point active, the lavender line reaches it. */
   const nodes = document.querySelector('[data-nodes]');

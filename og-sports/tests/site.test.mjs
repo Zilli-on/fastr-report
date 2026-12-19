@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { startServer } from '../scripts/serve.mjs';
 
+// v6 (19.12.2026, docs/V6_HOLOBOX.md): the screen is the front wall of a box; the v5 world floats inside it.
 // v5 (17.12.2026, docs/V5_KONZEPT.md): a world to discover. These tests pin the concept, the honesty rules
 // (labels, statuses, credits) and the brand rules (one family, brand-kit marks), not the old temple layout.
 const root = new URL('../', import.meta.url);
@@ -20,15 +21,19 @@ test('original brand assets stay byte-identical', async () => {
     const bytes = await readFile(new URL(`site/assets/${name}`, root));
     assert.equal(createHash('sha256').update(bytes).digest('hex'), expected, name);
   }
-  assert.match(html, /class="brand"[^>]*><img[^>]+src="assets\/og-sports-black\.svg"/, 'header logo from the kit');
+  assert.match(html, /class="brand"[^>]*><img[^>]+src="assets\/og-sports-white\.svg"/, 'header logo from the kit (white on the dark box)');
 });
 
-test('the entry is almost empty: one sentence, no image, nothing else competing', () => {
+test('the entry is one sentence in front of a box; what floats behind it is decoration only', () => {
   const entry = section('start');
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   assert.match(entry, /<h1[^>]*>.*Wir verbinden Sport\./s);
-  assert.doesNotMatch(entry, /<img|<picture|<video/, 'no image above the fold');
-  assert.ok(entry.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length <= 20, 'one sentence and one quiet line');
+  const holo = entry.split('<div aria-hidden="true" class="holo">')[1].split('<div class="entry-copy">')[0];
+  assert.ok(holo, 'the floating layer is aria-hidden');
+  assert.doesNotMatch(entry, /<video|<canvas/, 'no video, no canvas: real assets and real text');
+  const copy = entry.split('<div class="entry-copy">')[1];
+  assert.ok(copy.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length <= 20, 'one sentence and one quiet line');
+  assert.match(html, /<div aria-hidden="true" class="room">/, 'the room behind the screen is decoration only');
 });
 
 test('the stations follow the concept order and carry the positioning', () => {
@@ -51,7 +56,7 @@ test('every image carries a visible label next to it', () => {
     shown.push(src);
     assert.match(figure, /<figcaption[^>]*>[^<]*(Unsplash|Pexels|Eigene Aufnahme|KI-Visualisierung|Produktvisualisierung)/, `${src} needs a visible label`);
   }
-  assert.deepEqual(shown, ['photo-ritual.webp', 'pillar-meet.webp', 'practice-start.webp', 'responsive/hoodie-black-800.webp', 'stick-lime.jpg', 'meet-night.webp']);
+  assert.deepEqual(shown, ['responsive/photo-ritual-640.webp', 'responsive/pillar-meet-640.webp', 'stick-lime.jpg', 'photo-ritual.webp', 'pillar-meet.webp', 'practice-start.webp', 'responsive/hoodie-black-800.webp', 'stick-lime.jpg', 'meet-night.webp']);
   assert.equal((main.match(/<img\b/g) || []).length, shown.length, 'no unlabelled image outside a figure');
 });
 
