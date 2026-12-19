@@ -29,83 +29,63 @@
 </nav>
 </header>
 
-<!-- v6: the screen is the front wall of a box. The room behind it is decoration only (aria-hidden);
-     everything that matters stays real text in the page. -->
-<div aria-hidden="true" class="room"><div class="room-space">
-<i class="wall wall-back"></i><i class="wall wall-floor"></i><i class="wall wall-ceiling"></i><i class="wall wall-left"></i><i class="wall wall-right"></i>
-</div></div>
+<!-- v7: a film in a box. The stage (poster + WebGL canvas) is decoration only; every word below stays real text.
+     Scrolling drives the timeline: the box opens like a fridge door, a miniature world is built on its floor, then
+     the words come forward out of the depth, are read, and go back. Reduced motion / no WebGL: the stills below. -->
+<div aria-hidden="true" class="stage"><picture><source media="(max-aspect-ratio: 1/1)" srcset="assets/v7/poster-portrait-780.webp"/><img alt="" class="poster" decoding="async" fetchpriority="high" height="900" sizes="100vw" src="assets/v7/poster-1440.webp" srcset="assets/v7/poster-720.webp 720w, assets/v7/poster-1440.webp 1440w" width="1440"/></picture><canvas id="film-canvas"></canvas></div>
 
 <main id="main">
 
-<!-- 00 Einstieg: man blickt in die Box. Ein Satz vorn, die Welt schwebt dahinter. -->
-<section aria-labelledby="entry-title" class="entry" id="start">
-<div class="entry-space">
-<div aria-hidden="true" class="holo">
-<span class="holo-mark"></span>
-<span class="holo-thread"></span>
-<span class="float word word-1"><span data-de="Menschen" data-en="People">Menschen</span></span>
-<span class="float word word-2"><span data-de="Marken" data-en="Brands">Marken</span></span>
-<span class="float word word-3"><span data-de="Sportler" data-en="Athletes">Sportler</span></span>
-<figure class="float card card-a"><img alt="" data-alt-de="Laufgruppe in Wien, schwarz-weiß" data-alt-en="Running group in Vienna, black and white" height="800" loading="lazy" sizes="20vw" src="assets/responsive/photo-ritual-640.webp" srcset="assets/responsive/photo-ritual-640.webp 640w" width="640"/><figcaption class="caption" data-de="Eigene Aufnahme · Wien" data-en="Own footage · Vienna">Eigene Aufnahme · Wien</figcaption></figure>
-<figure class="float card card-b"><img alt="" data-alt-de="Laufgruppe von hinten, schwarz-weiß" data-alt-en="Running group from behind, black and white" height="1138" loading="lazy" sizes="16vw" src="assets/responsive/pillar-meet-640.webp" srcset="assets/responsive/pillar-meet-640.webp 640w" width="640"/><figcaption class="caption" data-de="Eigene Aufnahme · Wien" data-en="Own footage · Vienna">Eigene Aufnahme · Wien</figcaption></figure>
-<figure class="float card card-c"><img alt="" data-alt-de="FASTR STICK in Lime" data-alt-en="FASTR STICK in lime" height="1100" loading="lazy" src="assets/stick-lime.jpg" width="880"/><figcaption class="caption" data-de="Produktvisualisierung" data-en="Product visualisation">Produktvisualisierung</figcaption></figure>
+<!-- 00 Die Box geht auf: das Logo, dann der Leitspruch -->
+<section aria-labelledby="start-title" class="scene" data-scene="0" id="start">
+<div class="scene-copy">
+<span aria-hidden="true" class="scene-logo"></span>
+<h1 class="scene-title claim" data-film="title" id="start-title"><span class="sr-only">OG SPORTS: </span>Original Grind. Own Greatness.</h1>
+<p class="scene-text" data-de="Wir verbinden Sport." data-en="We connect sport." data-film="text">Wir verbinden Sport.</p>
 </div>
-<div class="entry-copy">
-<h1 class="entry-title" id="entry-title"><span data-de="Wir verbinden Sport." data-en="We connect sport.">Wir verbinden Sport.</span></h1>
-<p class="entry-sub" data-de="Supporter der Sportszene. Aus Wien, für Österreich und darüber hinaus." data-en="Supporters of the sports scene. From Vienna, for Austria and beyond.">Supporter der Sportszene. Aus Wien, für Österreich und darüber hinaus.</p>
-<span aria-hidden="true" class="thread thread-entry"></span>
-</div>
-</div>
-<a class="entry-cue" href="#haltung"><span data-de="Entdecken" data-en="Discover">Entdecken</span><span aria-hidden="true" class="cue-line"></span></a>
+<figure class="scene-still"><img alt="Eine schwarze Box mit geöffneter Tür, im Inneren schwebt das OG-SPORTS-Logo über einem leeren Sandboden" data-alt-de="Eine schwarze Box mit geöffneter Tür, im Inneren schwebt das OG-SPORTS-Logo über einem leeren Sandboden" data-alt-en="A black box with its door open; inside, the OG SPORTS logo floats above an empty sand floor" height="900" loading="lazy" sizes="(max-width: 767px) calc(100vw - 48px), 1100px" src="assets/v7/scene-0-1440.webp" srcset="assets/v7/scene-0-720.webp 720w, assets/v7/scene-0-1440.webp 1440w" width="1440"/><figcaption class="caption" data-de="3D-Szene · eigene Darstellung, keine Fotografie" data-en="3D scene · our own rendering, not a photograph">3D-Szene · eigene Darstellung, keine Fotografie</figcaption></figure>
+<a class="scene-cue" href="#laufen"><span data-de="Scrollen und die Box öffnen" data-en="Scroll to open the box">Scrollen und die Box öffnen</span><span aria-hidden="true" class="cue-line"></span></a>
 </section>
 
-<!-- 01 Haltung -->
-<section aria-labelledby="stance-title" class="station stance" id="haltung">
-<p class="station-label"><span>01</span> <span data-de="Haltung" data-en="Stance">Haltung</span></p>
-<h2 class="sr-only" data-de="Unsere Haltung" data-en="Our stance" id="stance-title">Unsere Haltung</h2>
-<ol class="stance-lines">
-<li data-reveal=""><span data-de="Die richtigen Menschen." data-en="The right people.">Die richtigen Menschen.</span></li>
-<li data-reveal=""><span data-de="Die richtigen Marken." data-en="The right brands.">Die richtigen Marken.</span></li>
-<li data-reveal=""><span data-de="Die richtigen Sportler." data-en="The right athletes.">Die richtigen Sportler.</span></li>
-</ol>
-<p class="stance-close" data-reveal="" data-de="Wir bringen sie zusammen. Damit Sport in Österreich etwas wert ist." data-en="We bring them together, so that sport in Austria gets the value it deserves.">Wir bringen sie zusammen. Damit Sport in Österreich etwas wert ist.</p>
-</section>
-
-<!-- 02 Die Verbindung: drei Punkte auf einer Linie -->
-<section aria-labelledby="link-title" class="station link" id="verbindung">
-<p class="station-label"><span>02</span> <span data-de="Die Verbindung" data-en="The connection">Die Verbindung</span></p>
-<h2 class="station-title" data-de="Drei Punkte. Eine Linie." data-en="Three points. One line." data-reveal="" id="link-title">Drei Punkte. Eine Linie.</h2>
-<ol class="nodes" data-nodes="">
-<li class="node">
-<button aria-controls="node-people" aria-expanded="true" class="node-button" type="button"><span aria-hidden="true" class="node-dot"></span><span data-de="Menschen" data-en="People">Menschen</span></button>
-<p class="node-text" id="node-people" data-de="Wir schaffen Formate, in denen Sport Menschen zusammenbringt. FASTR, unser Sprint-Club in Wien, ist das erste davon." data-en="We create formats in which sport brings people together. FASTR, our sprint club in Vienna, is the first of them.">Wir schaffen Formate, in denen Sport Menschen zusammenbringt. FASTR, unser Sprint-Club in Wien, ist das erste davon.</p>
-</li>
-<li class="node">
-<button aria-controls="node-brands" aria-expanded="false" class="node-button" type="button"><span aria-hidden="true" class="node-dot"></span><span data-de="Marken" data-en="Brands">Marken</span></button>
-<p class="node-text" id="node-brands" data-de="Wir bringen Marken dorthin, wo Sport wirklich passiert: zu Menschen, die ihn leben, nicht nur ansehen." data-en="We take brands to where sport really happens: to people who live it, not just watch it.">Wir bringen Marken dorthin, wo Sport wirklich passiert: zu Menschen, die ihn leben, nicht nur ansehen.</p>
-</li>
-<li class="node">
-<button aria-controls="node-athletes" aria-expanded="false" class="node-button" type="button"><span aria-hidden="true" class="node-dot"></span><span data-de="Sportler" data-en="Athletes">Sportler</span></button>
-<p class="node-text" id="node-athletes" data-de="Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen." data-en="We back athletes who deserve to be seen, and connect them with brands that fit them.">Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen.</p>
-</li>
-</ol>
-</section>
-
-<!-- 03 Aus Wien -->
-<section aria-labelledby="vienna-title" class="station vienna" id="wien">
-<p class="station-label"><span>03</span> <span data-de="Herkunft" data-en="Origin">Herkunft</span></p>
-<div class="vienna-grid">
-<h2 class="station-title" data-reveal="" id="vienna-title"><span data-de="Aus Wien." data-en="From Vienna.">Aus Wien.</span><br/><span data-de="Für Österreich." data-en="For Austria.">Für Österreich.</span><br/><span class="quiet" data-de="Und darüber hinaus." data-en="And beyond.">Und darüber hinaus.</span></h2>
-<figure class="vienna-photo" data-reveal="">
-<img alt="Schwarz-Weiß: eine Laufgruppe kommt auf einem Radweg in Wien auf die Kamera zu" data-alt-de="Schwarz-Weiß: eine Laufgruppe kommt auf einem Radweg in Wien auf die Kamera zu" data-alt-en="Black and white: a running group comes towards the camera on a cycle path in Vienna" height="1350" loading="lazy" sizes="(max-width: 767px) calc(100vw - 48px), 34vw" src="assets/photo-ritual.webp" srcset="assets/responsive/photo-ritual-640.webp 640w, assets/responsive/photo-ritual-1080.webp 1080w" width="1080"/>
-<figcaption class="caption" data-de="Eigene Aufnahme · Lauf in Wien, 25.10.2026" data-en="Own footage · Run in Vienna, 25.10.2026">Eigene Aufnahme · Lauf in Wien, 25.10.2026</figcaption>
-</figure>
+<!-- 01 Laufen: eine Straße entsteht, Häuser wachsen wie ein Dorf, die FASTR-Crew läuft -->
+<section aria-labelledby="run-title" class="scene" data-scene="1" id="laufen">
+<div class="scene-copy">
+<h2 class="scene-title" data-de="Wir laufen schnell. Und zusammen." data-en="We run fast. And together." data-film="title" id="run-title">Wir laufen schnell. Und zusammen.</h2>
+<p class="scene-text" data-de="FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS." data-en="FASTR is our sprint club in Vienna and the first format by OG SPORTS." data-film="text">FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS.</p>
 </div>
+<figure class="scene-still"><img alt="Miniaturwelt: eine Straße durch ein Dorf aus weißen Häusern, darauf läuft eine Gruppe in Lime" data-alt-de="Miniaturwelt: eine Straße durch ein Dorf aus weißen Häusern, darauf läuft eine Gruppe in Lime" data-alt-en="Miniature world: a road through a village of white houses, a group in lime runs along it" height="900" loading="lazy" sizes="(max-width: 767px) calc(100vw - 48px), 1100px" src="assets/v7/scene-1-1440.webp" srcset="assets/v7/scene-1-720.webp 720w, assets/v7/scene-1-1440.webp 1440w" width="1440"/><figcaption class="caption" data-de="3D-Szene · eigene Darstellung, keine Fotografie" data-en="3D scene · our own rendering, not a photograph">3D-Szene · eigene Darstellung, keine Fotografie</figcaption></figure>
 </section>
 
-<!-- 04 Schon in Bewegung: die Projekte als Teil der Welt -->
-<section aria-labelledby="world-title" class="station world" id="welt">
-<p class="station-label"><span>04</span> <span data-de="Unsere Welt" data-en="Our world">Unsere Welt</span></p>
+<!-- 02 Sportevent: ein Fußballplatz entsteht, Tribünen füllen sich -->
+<section aria-labelledby="event-title" class="scene" data-scene="2" id="event">
+<div class="scene-copy">
+<h2 class="scene-title" data-de="Wo Sport passiert." data-en="Where sport happens." data-film="title" id="event-title">Wo Sport passiert.</h2>
+<p class="scene-text" data-de="Wir bringen Marken dorthin, wo Sport wirklich passiert: zu Menschen, die ihn leben, nicht nur ansehen." data-en="We take brands to where sport really happens: to people who live it, not just watch it." data-film="text">Wir bringen Marken dorthin, wo Sport wirklich passiert: zu Menschen, die ihn leben, nicht nur ansehen.</p>
+</div>
+<figure class="scene-still"><img alt="Miniaturwelt: ein Fußballplatz mit Spielern, Tribünen voller Zuschauer und vier Flutlichtmasten" data-alt-de="Miniaturwelt: ein Fußballplatz mit Spielern, Tribünen voller Zuschauer und vier Flutlichtmasten" data-alt-en="Miniature world: a football pitch with players, stands full of spectators and four floodlight masts" height="900" loading="lazy" sizes="(max-width: 767px) calc(100vw - 48px), 1100px" src="assets/v7/scene-2-1440.webp" srcset="assets/v7/scene-2-720.webp 720w, assets/v7/scene-2-1440.webp 1440w" width="1440"/><figcaption class="caption" data-de="3D-Szene · eigene Darstellung, keine Fotografie" data-en="3D scene · our own rendering, not a photograph">3D-Szene · eigene Darstellung, keine Fotografie</figcaption></figure>
+</section>
+
+<!-- 03 Sportler: eine Laufbahn, ein Podest, ein Lichtkegel -->
+<section aria-labelledby="athlete-title" class="scene" data-scene="3" id="sportler">
+<div class="scene-copy">
+<h2 class="scene-title" data-de="Gesehen werden." data-en="Being seen." data-film="title" id="athlete-title">Gesehen werden.</h2>
+<p class="scene-text" data-de="Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen." data-en="We back athletes who deserve to be seen, and connect them with brands that fit them." data-film="text">Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen.</p>
+</div>
+<figure class="scene-still"><img alt="Miniaturwelt: eine Laufbahn, in der Mitte ein Podest mit einer Sportlerin im Lichtkegel, Fotografen davor" data-alt-de="Miniaturwelt: eine Laufbahn, in der Mitte ein Podest mit einer Sportlerin im Lichtkegel, Fotografen davor" data-alt-en="Miniature world: a running track, in its centre a podium with an athlete in a cone of light, photographers in front" height="900" loading="lazy" sizes="(max-width: 767px) calc(100vw - 48px), 1100px" src="assets/v7/scene-3-1440.webp" srcset="assets/v7/scene-3-720.webp 720w, assets/v7/scene-3-1440.webp 1440w" width="1440"/><figcaption class="caption" data-de="3D-Szene · eigene Darstellung, keine Fotografie" data-en="3D scene · our own rendering, not a photograph">3D-Szene · eigene Darstellung, keine Fotografie</figcaption></figure>
+</section>
+
+<!-- 04 Die Verbindung: die drei Welten rücken zusammen, eine Linie verbindet sie -->
+<section aria-labelledby="link-title" class="scene" data-scene="4" id="verbindung">
+<div class="scene-copy">
+<h2 class="scene-title" data-de="Wir verbinden Sport." data-en="We connect sport." data-film="title" id="link-title">Wir verbinden Sport.</h2>
+<p class="scene-text" data-de="Die richtigen Menschen, die richtigen Marken, die richtigen Sportler. Aus Wien, für Österreich und darüber hinaus." data-en="The right people, the right brands, the right athletes. From Vienna, for Austria and beyond." data-film="text">Die richtigen Menschen, die richtigen Marken, die richtigen Sportler. Aus Wien, für Österreich und darüber hinaus.</p>
+</div>
+<a class="film-cta" href="#kontakt"><span data-de="Sportler, Marke oder einfach dabei? Schreib uns." data-en="Athlete, brand or simply in? Write to us.">Sportler, Marke oder einfach dabei? Schreib uns.</span></a>
+<figure class="scene-still"><img alt="Miniaturwelt: Dorf, Fußballplatz und Podest stehen nebeneinander, eine lavendelfarbene Linie verbindet sie" data-alt-de="Miniaturwelt: Dorf, Fußballplatz und Podest stehen nebeneinander, eine lavendelfarbene Linie verbindet sie" data-alt-en="Miniature world: village, pitch and podium side by side, joined by a lavender line" height="900" loading="lazy" sizes="(max-width: 767px) calc(100vw - 48px), 1100px" src="assets/v7/scene-4-1440.webp" srcset="assets/v7/scene-4-720.webp 720w, assets/v7/scene-4-1440.webp 1440w" width="1440"/><figcaption class="caption" data-de="3D-Szene · eigene Darstellung, keine Fotografie" data-en="3D scene · our own rendering, not a photograph">3D-Szene · eigene Darstellung, keine Fotografie</figcaption></figure>
+</section>
+
+<!-- Nach dem Film: die Projekte als Index -->
+<section aria-labelledby="world-title" class="station world after" id="welt">
 <h2 class="station-title" data-de="Schon in Bewegung." data-en="Already in motion." data-reveal="" id="world-title">Schon in Bewegung.</h2>
 <div class="index">
 
@@ -175,9 +155,8 @@
 </div>
 </section>
 
-<!-- 05 Du: die Linie endet bei dir -->
-<section aria-labelledby="contact-title" class="station contact" id="kontakt">
-<p class="station-label"><span>05</span> <span data-de="Du" data-en="You">Du</span></p>
+<!-- Du -->
+<section aria-labelledby="contact-title" class="station contact after" id="kontakt">
 <h2 class="station-title" data-reveal="" id="contact-title"><span data-de="Sportler, Marke oder einfach dabei?" data-en="Athlete, brand, or simply in?">Sportler, Marke oder einfach dabei?</span></h2>
 <p class="contact-lead" data-de="Erzähl uns, was du vorhast." data-en="Tell us what you have in mind.">Erzähl uns, was du vorhast.</p>
 <form aria-describedby="contact-preview-note" class="contact-form" id="contact-form">
@@ -196,12 +175,11 @@
 <textarea aria-label="Nachrichtenentwurf" class="draft-fallback" data-label-de="Nachrichtenentwurf" data-label-en="Message draft" hidden="" id="draft-fallback" readonly="" rows="6"></textarea>
 </div>
 </form>
-<span aria-hidden="true" class="thread thread-end"></span>
 </section>
 
 </main>
 
-<footer class="footer">
+<footer class="footer after">
 <img alt="" class="footer-mark" height="313" src="assets/og-sports-white.svg" width="1156"/>
 <p class="footer-line">© 2026 OG Sports GmbH · Wien</p>
 <p class="footer-links"><button data-dialog="imprint-dialog" type="button"><span data-de="Impressum" data-en="Legal notice">Impressum</span></button><button data-dialog="notes-dialog" type="button"><span data-de="Bildnachweise" data-en="Image credits">Bildnachweise</span></button></p>
@@ -211,7 +189,7 @@
 <div class="dialog-bar"><span class="label" data-de="OG SPORTS / Bildnachweise" data-en="OG SPORTS / Image credits">OG SPORTS / Bildnachweise</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>
 <div class="notes-inner">
 <h2 data-de="Bilder mit Herkunft." data-en="Images with a story." id="notes-title">Bilder mit Herkunft.</h2>
-<p data-de="Das Bild unter „Aus Wien“ und das Bild bei FASTR sind eigene Aufnahmen von einem Lauf in Wien am 25.10.2026, in Schwarz-Weiß. Herstellerzeichen und Schriftzüge wurden entfernt, Passanten im Hintergrund sind unkenntlich gemacht. Die Bilder bei FASTR30 und Live sind lizenzierte Symbolbilder; sie zeigen weder unser Team noch unsere Veranstaltungen. Auf dem Live-Bild wurde ein Aufdruck entfernt. Der Hoodie ist eine KI-Visualisierung auf Basis des fastr30.com-Produktrenderings. Das STICK-Bild ist eine Produktvisualisierung von fastr30.com." data-en="The image under “From Vienna” and the image for FASTR are our own footage of a run in Vienna on 25 October 2026, in black and white. Maker marks and lettering were removed, passers-by in the background are made unrecognisable. The images for FASTR30 and Live are licensed illustrative photos; they show neither our team nor our events. A print was removed from the Live image. The hoodie is an AI visualisation based on the fastr30.com product render. The STICK image is a product visualisation from fastr30.com.">Das Bild unter „Aus Wien“ und das Bild bei FASTR sind eigene Aufnahmen von einem Lauf in Wien am 25.10.2026, in Schwarz-Weiß. Herstellerzeichen und Schriftzüge wurden entfernt, Passanten im Hintergrund sind unkenntlich gemacht. Die Bilder bei FASTR30 und Live sind lizenzierte Symbolbilder; sie zeigen weder unser Team noch unsere Veranstaltungen. Auf dem Live-Bild wurde ein Aufdruck entfernt. Der Hoodie ist eine KI-Visualisierung auf Basis des fastr30.com-Produktrenderings. Das STICK-Bild ist eine Produktvisualisierung von fastr30.com.</p>
+<p data-de="Die Box und ihre Miniaturwelt sind eine eigene 3D-Darstellung, keine Fotografie: alle Modelle sind selbst gebaut, gerechnet mit three.js (MIT-Lizenz) direkt in deinem Browser. Das Bild bei FASTR ist eine eigene Aufnahme von einem Lauf in Wien am 25.10.2026, in Schwarz-Weiß; Herstellerzeichen und Schriftzüge wurden entfernt, Passanten im Hintergrund sind unkenntlich gemacht. Die Bilder bei FASTR30 und Live sind lizenzierte Symbolbilder; sie zeigen weder unser Team noch unsere Veranstaltungen. Auf dem Live-Bild wurde ein Aufdruck entfernt. Der Hoodie ist eine KI-Visualisierung auf Basis des fastr30.com-Produktrenderings. Das STICK-Bild ist eine Produktvisualisierung von fastr30.com." data-en="The box and its miniature world are our own 3D rendering, not a photograph: every model is self-built and drawn with three.js (MIT licence) right in your browser. The image for FASTR is our own footage of a run in Vienna on 25 October 2026, in black and white; maker marks and lettering were removed, passers-by in the background are made unrecognisable. The images for FASTR30 and Live are licensed illustrative photos; they show neither our team nor our events. A print was removed from the Live image. The hoodie is an AI visualisation based on the fastr30.com product render. The STICK image is a product visualisation from fastr30.com.">Die Box und ihre Miniaturwelt sind eine eigene 3D-Darstellung, keine Fotografie: alle Modelle sind selbst gebaut, gerechnet mit three.js (MIT-Lizenz) direkt in deinem Browser. Das Bild bei FASTR ist eine eigene Aufnahme von einem Lauf in Wien am 25.10.2026, in Schwarz-Weiß; Herstellerzeichen und Schriftzüge wurden entfernt, Passanten im Hintergrund sind unkenntlich gemacht. Die Bilder bei FASTR30 und Live sind lizenzierte Symbolbilder; sie zeigen weder unser Team noch unsere Veranstaltungen. Auf dem Live-Bild wurde ein Aufdruck entfernt. Der Hoodie ist eine KI-Visualisierung auf Basis des fastr30.com-Produktrenderings. Das STICK-Bild ist eine Produktvisualisierung von fastr30.com.</p>
 <p class="notes-links">
 <a href="https://www.pexels.com/photo/a-close-up-shot-of-an-athlete-on-a-race-track-13159243/" rel="noopener noreferrer" target="_blank">FASTR30 / Thomas Ronveaux, Pexels ↗</a>
 <a href="https://unsplash.com/photos/silhouette-of-three-women-running-on-grey-concrete-road-oGv9xIl7DkY" rel="noopener noreferrer" target="_blank">Live / Fitsum Admasu, Unsplash ↗</a>

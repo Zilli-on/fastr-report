@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { startServer } from '../scripts/serve.mjs';
 
+// v7 (19.12.2026, docs/V7_FILM.md): a scroll-driven film in a box (film.js, three.js r170); every word stays DOM text.
 // v6 (19.12.2026, docs/V6_HOLOBOX.md): the screen is the front wall of a box; the v5 world floats inside it.
 // v5 (17.12.2026, docs/V5_KONZEPT.md): a world to discover. These tests pin the concept, the honesty rules
 // (labels, statuses, credits) and the brand rules (one family, brand-kit marks), not the old temple layout.
@@ -24,27 +25,27 @@ test('original brand assets stay byte-identical', async () => {
   assert.match(html, /class="brand"[^>]*><img[^>]+src="assets\/og-sports-white\.svg"/, 'header logo from the kit (white on the dark box)');
 });
 
-test('the entry is one sentence in front of a box; what floats behind it is decoration only', () => {
-  const entry = section('start');
+test('v7: the film opens with the logo and the claim; the stage behind it is decoration only', () => {
+  const start = section('start');
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  assert.match(entry, /<h1[^>]*>.*Wir verbinden Sport\./s);
-  const holo = entry.split('<div aria-hidden="true" class="holo">')[1].split('<div class="entry-copy">')[0];
-  assert.ok(holo, 'the floating layer is aria-hidden');
-  assert.doesNotMatch(entry, /<video|<canvas/, 'no video, no canvas: real assets and real text');
-  const copy = entry.split('<div class="entry-copy">')[1];
-  assert.ok(copy.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length <= 20, 'one sentence and one quiet line');
-  assert.match(html, /<div aria-hidden="true" class="room">/, 'the room behind the screen is decoration only');
+  assert.match(start, /<h1[^>]*>.*Original Grind\. Own Greatness\./s, 'the claim from the brand kit (IDENTITAET.md, Signatur)');
+  assert.match(start, /Wir verbinden Sport\./);
+  assert.match(html, /<div aria-hidden="true" class="stage">.*<canvas id="film-canvas"><\/canvas><\/div>/s, 'the WebGL stage is aria-hidden');
+  assert.match(html, /class="poster"[^>]*fetchpriority="high"/, 'the poster is the first paint');
+  assert.doesNotMatch(main, /<video|<canvas/, 'no video; the canvas sits outside main');
 });
 
-test('the stations follow the concept order and carry the positioning', () => {
+test('the scenes follow the film order, each with its words in the DOM', () => {
   const order = Array.from(main.matchAll(/<section [^>]*id="([a-z]+)"/g), m => m[1]);
-  assert.deepEqual(order, ['start', 'haltung', 'verbindung', 'wien', 'welt', 'kontakt']);
-  for (const line of ['Die richtigen Menschen.', 'Die richtigen Marken.', 'Die richtigen Sportler.']) assert.ok(section('haltung').includes(line), line);
-  assert.match(section('haltung'), /Sport in Österreich/);
-  assert.match(section('wien'), /darüber hinaus/);
-  const nodes = Array.from(section('verbindung').matchAll(/aria-controls="(node-[a-z]+)"/g), m => m[1]);
-  assert.deepEqual(nodes, ['node-people', 'node-brands', 'node-athletes']);
-  for (const id of nodes) assert.match(section('verbindung'), new RegExp(`<p class="node-text" id="${id}"`), 'every point has its text in the DOM (no-JS readable)');
+  assert.deepEqual(order, ['start', 'laufen', 'event', 'sportler', 'verbindung', 'welt', 'kontakt']);
+  for (const id of ['start', 'laufen', 'event', 'sportler', 'verbindung']) {
+    assert.match(section(id), /data-film="title"/, id + ' title');
+    assert.match(section(id), /data-film="text"/, id + ' text');
+  }
+  assert.match(section('laufen'), /FASTR ist unser Sprint-Club in Wien/);
+  for (const line of ['die richtigen menschen', 'die richtigen marken', 'die richtigen sportler']) assert.ok(section('verbindung').toLowerCase().includes(line), line);
+  assert.match(section('verbindung'), /darüber hinaus/);
+  assert.match(js, /import\('\.\/film\.js'\)/, 'the 3D code loads only on demand');
 });
 
 test('every image carries a visible label next to it', () => {
@@ -54,18 +55,19 @@ test('every image carries a visible label next to it', () => {
     const src = figure.match(/<img\b[^>]+src="assets\/([^"]+\.(?:webp|jpg))"/)?.[1];
     if (!src) continue;
     shown.push(src);
-    assert.match(figure, /<figcaption[^>]*>[^<]*(Unsplash|Pexels|Eigene Aufnahme|KI-Visualisierung|Produktvisualisierung)/, `${src} needs a visible label`);
+    assert.match(figure, /<figcaption[^>]*>[^<]*(Unsplash|Pexels|Eigene Aufnahme|KI-Visualisierung|Produktvisualisierung|3D-Szene · eigene Darstellung)/, `${src} needs a visible label`);
   }
-  assert.deepEqual(shown, ['responsive/photo-ritual-640.webp', 'responsive/pillar-meet-640.webp', 'stick-lime.jpg', 'photo-ritual.webp', 'pillar-meet.webp', 'practice-start.webp', 'responsive/hoodie-black-800.webp', 'stick-lime.jpg', 'meet-night.webp']);
+  assert.deepEqual(shown, ['v7/scene-0-1440.webp', 'v7/scene-1-1440.webp', 'v7/scene-2-1440.webp', 'v7/scene-3-1440.webp', 'v7/scene-4-1440.webp', 'pillar-meet.webp', 'practice-start.webp', 'responsive/hoodie-black-800.webp', 'stick-lime.jpg', 'meet-night.webp']);
   assert.equal((main.match(/<img\b/g) || []).length, shown.length, 'no unlabelled image outside a figure');
 });
 
-test('own footage keeps its real place and date, stock never poses as ours', () => {
-  for (const id of ['wien', 'welt']) assert.match(section(id), /Eigene Aufnahme · Lauf in Wien, 25\.10\.2026/);
+test('own footage keeps its real place and date, stock never poses as ours, the 3D is declared', () => {
+  assert.match(section('welt'), /Eigene Aufnahme · Lauf in Wien, 25\.10\.2026/);
   assert.match(main, /Symbolbild · Thomas Ronveaux \/ Pexels/);
   assert.match(main, /Symbolbild · Fitsum Admasu \/ Unsplash/);
   const notes = html.split('id="notes-dialog"')[1].split('</dialog>')[0];
   assert.match(notes, /weder unser Team noch unsere Veranstaltungen/);
+  assert.match(notes, /eigene 3D-Darstellung, keine Fotografie/);
   for (const credit of ['Thomas Ronveaux', 'Fitsum Admasu']) assert.ok(notes.includes(credit), credit);
 });
 
