@@ -1,4 +1,4 @@
-/* OG SPORTS v8 — progressive enhancement only. Without JS the logo (SVG) and the legal notice stay visible. */
+/* OG SPORTS v9 — progressive enhancement only. Without JS the logo (SVG) and the legal notice stay visible. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -22,15 +22,15 @@
   }
   languageButton.addEventListener('click', () => translate(lang === 'de' ? 'en' : 'de'));
 
-  /* v8 — the liquid logo (liquid.js, own WebGL 2 code). With reduced motion one still frame, no loop, no pointer;
-     without WebGL 2 the SVG logo stays on the grain background. Loads after the page, so the SVG is the first paint. */
+  /* v9 — the mercury logo (mercury.js, own WebGL 2 code). With reduced motion one still frame, no loop, no pointer;
+     without WebGL 2 the SVG logo stays on the CSS universe. Loads after the page, so the SVG is the first paint. */
   const webgl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
   if (webgl2) {
     const capture = /[?&]capture\b/.test(location.search);
-    const boot = () => import('./liquid.js').then(m => m.start({
+    const boot = () => import('./mercury.js').then(m => m.start({
       img: document.querySelector('.mark-img'), canvas: document.getElementById('liquid-canvas'), still: reduced.matches, capture
     })).catch(error => {
-      console.warn('OG SPORTS liquid logo unavailable, SVG shown', error);
+      console.warn('OG SPORTS mercury logo unavailable, SVG shown', error);
       root.classList.remove('liquid-live');
     });
     const ready = () => document.querySelector('.mark-img').decode().catch(() => {}).then(() => setTimeout(boot, 0));

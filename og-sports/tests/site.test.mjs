@@ -5,14 +5,14 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { startServer } from '../scripts/serve.mjs';
 
-// v8 (21.12.2026, docs/V8_LIQUID.md): one screen, the OG SPORTS mark very large as liquid metal (liquid.js, own
-// WebGL 2 code) on a gritty near-black ground; a quiet claim and a small footer (contact draft, legal notice).
-// These tests pin the structure, the logo origin, the fallbacks and the honesty rules. v7 files (film.js) may stay
-// in the repo but are no longer loaded.
+// v9 (21.12.2026, docs/V9_MERCURY.md): one screen, the OG SPORTS mark very large as a floating mercury body
+// (mercury.js, own WebGL 2 raymarching) in a dark universe; a quiet claim and a small footer (contact draft, legal
+// notice). These tests pin the structure, the logo origin, the fallbacks and the honesty rules. v7/v8 files
+// (film.js, liquid.js) may stay in the repo but are no longer loaded.
 const root = new URL('../', import.meta.url);
 const html = await readFile(new URL('site/index.html', root), 'utf8');
 const js = await readFile(new URL('site/script.js', root), 'utf8');
-const liquid = await readFile(new URL('site/liquid.js', root), 'utf8');
+const liquid = await readFile(new URL('site/mercury.js', root), 'utf8');
 const css = await readFile(new URL('site/styles.css', root), 'utf8');
 const originals = JSON.parse(await readFile(new URL('tests/original-assets.json', root), 'utf8'));
 const main = html.split('<main id="main">')[1].split('</main>')[0];
@@ -24,27 +24,33 @@ test('original brand assets stay byte-identical', async () => {
   }
 });
 
-test('v8: the only image is the official white wordmark, inside the single h1, and it is the first paint', () => {
+test('v9: the only image is the official white wordmark, inside the single h1, and it is the first paint', () => {
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   const h1 = main.split('<h1')[1].split('</h1>')[0];
   assert.match(h1, /<img alt="OG SPORTS" class="mark-img"[^>]*fetchpriority="high"[^>]*src="assets\/og-sports-white\.svg"/);
   assert.equal((main.match(/<img\b/g) || []).length, 1, 'nothing but the mark');
-  assert.doesNotMatch(html, /film\.js|stick-viewer|<video/, 'v7 film and viewers are not loaded');
+  assert.doesNotMatch(html + js, /film\.js|liquid\.js|stick-viewer|<video/, 'v7 film, v8 liquid and viewers are not loaded');
   assert.match(main, /Original Grind\. Own Greatness\./, 'the claim from the brand kit');
 });
 
 test('the canvas is decoration only and the effect loads on demand', () => {
   assert.match(html, /<div aria-hidden="true" class="stage"><canvas id="liquid-canvas"><\/canvas><\/div>/);
   assert.doesNotMatch(main, /<canvas/);
-  assert.match(js, /import\('\.\/liquid\.js'\)/);
+  assert.match(js, /import\('\.\/mercury\.js'\)/);
   assert.match(js, /still: reduced\.matches/, 'reduced motion gets one still frame');
   assert.match(js, /getContext\('webgl2'\)/, 'without WebGL 2 the SVG stays');
-  assert.match(liquid, /img\.currentSrc \|\| img\.src/, 'the liquid mark is built from the same SVG, never redrawn');
+  assert.match(liquid, /img\.currentSrc \|\| img\.src/, 'the mercury mark is built from the same SVG, never redrawn');
+  assert.match(liquid, /neutral\(on = true\)/, 'the capture hook can hold the neutral, frontal pose (silhouette = SVG)');
   assert.doesNotMatch(liquid, /\bimport\b.*from/, 'no library');
 });
 
 test('the logo stays black/white: no lavender or lime near the mark', () => {
-  assert.doesNotMatch(liquid, /#[0-9a-f]{3,6}\b/i, 'the shader has no brand colour, grey scale only');
+  assert.doesNotMatch(liquid, /#[0-9a-f]{3,6}\b/i, 'the shader has no brand colour');
+  // the metal itself is grey: every colour constant in the reflection is (nearly) neutral, within 6 %
+  const env = liquid.split('vec3 env(')[1].split('\n}')[0];
+  for (const [, a, b, c] of env.matchAll(/vec3\((\.?\d*\.?\d+), (\.?\d*\.?\d+), (\.?\d*\.?\d+)\)/g)) {
+    const v = [a, b, c].map(Number); assert.ok(Math.max(...v) / Math.min(...v) < 1.06, `neutral metal ${v}`);
+  }
   assert.doesNotMatch(css, /--lime|e3ff23/i);
 });
 
@@ -65,7 +71,7 @@ test('the contact flow is labelled as a local draft and sends nothing', () => {
 
 test('browser JavaScript is syntactically valid', () => {
   assert.doesNotThrow(() => new Script(js));
-  assert.doesNotThrow(() => new Script(liquid.replace(/^export /m, ''), { filename: 'liquid.js' }));
+  assert.doesNotThrow(() => new Script(liquid.replace(/^export /m, ''), { filename: 'mercury.js' }));
 });
 
 test('all local artwork referenced by the source exists', async () => {
@@ -128,7 +134,7 @@ test('serves the site with correct MIME types without exposing repo files', asyn
     const base = `http://127.0.0.1:${server.address().port}`;
     const home = await fetch(base); assert.equal(home.status, 200); assert.match(home.headers.get('content-type'), /text\/html/);
     assert.match(await home.text(), /Original Grind\. Own Greatness\./);
-    const script = await fetch(`${base}/liquid.js`); assert.equal(script.status, 200); assert.match(script.headers.get('content-type'), /javascript/);
+    const script = await fetch(`${base}/mercury.js`); assert.equal(script.status, 200); assert.match(script.headers.get('content-type'), /javascript/);
     const asset = await fetch(`${base}/assets/og-sports-white.svg`); assert.equal(asset.status, 200); assert.match(asset.headers.get('content-type'), /image\/svg\+xml/);
     assert.equal((await fetch(`${base}/.git/config`)).status, 403);
     assert.equal((await fetch(`${base}/package.json`)).status, 404);
