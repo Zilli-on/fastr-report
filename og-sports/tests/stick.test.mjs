@@ -41,13 +41,9 @@ test('STICK is a bounded GLB with the five source-derived assembly meshes', asyn
   assert.ok(gltf.buffers.every(b => !b.uri), 'all geometry embedded');
 });
 
-test('STICK on the v5 page: the shop render, labelled, no dimensions, no CAD claim', () => {
-  const stick = html.split('id="stick"')[1].split('</details>')[0];
-  assert.match(stick, /assets\/stick-lime.jpg/);
-  assert.match(stick, /Produktvisualisierung/);
-  assert.match(stick, /href="https:\/\/fastr30.com\/shop"/);
-  assert.doesNotMatch(html + boot, /CAD-Entwurf|\d+(?:[.,]\d+)?\s*mm/i);
-  // the 3D viewer is not on the v5 page; its files stay intact for a later decision
+test('STICK: no dimensions, no CAD claim; the viewer files stay intact for a later page', () => {
+  // v8 (21.12.2026): the page shows only the liquid logo, the STICK is not on it
+  assert.doesNotMatch(html + boot, /CAD-Entwurf|\d+(?:[.,]\d+)?\s*mm/i);
   assert.match(viewer, /webglcontextlost/);
 });
 

@@ -112,3 +112,13 @@ Replaces the font lines of earlier sections where they conflict.
   the Practice images stay stock until better own material exists.
 - Outer pillars (Run, Meet) are black and white like their chapters, the middle three stay in colour.
 
+
+## v8 — the liquid logo (2026-12-21, Fabi: "machen wir es simpler … das OG sports logo wie eine 3D art nur so leicht aus liquid … slimy … gritty schwarzen hintergrund")
+Full rationale, measurements and rollback: `docs/V8_LIQUID.md`. Replaces v5–v7 page structure where they conflict.
+- One screen: the official white wordmark (`assets/og-sports-white.svg`, byte-identical to the logo set) very large,
+  one quiet claim, a footer with contact (local draft in a dialog) and the legal notice (shown inline without JS).
+- `site/liquid.js` is own WebGL 2 code (no library, no Canvas UI component): distance field from the same SVG,
+  pointer displacement field with a damped spring, chrome shading, film grain. The `<img>` stays the first paint,
+  the reduced-motion frame is a still, without WebGL the SVG stays on CSS grain.
+- The mark is never redrawn and never coloured: grey-scale shader only, a test enforces it.
+- v7 files (`film.js`, stills, `stick-viewer.js`) stay in the repo but are not loaded.

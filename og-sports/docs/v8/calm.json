@@ -1,0 +1,22 @@
+{
+  "reduced-motion": {
+    "cls": "js liquid-live",
+    "liquid": true,
+    "interactive": false,
+    "imgOpacity": "0",
+    "canvasOpacity": "1",
+    "imgVisibleWidth": 1296,
+    "identicalScreenshots800ms": true,
+    "errors": []
+  },
+  "no-webgl": {
+    "cls": "js motion",
+    "liquid": false,
+    "interactive": null,
+    "imgOpacity": "1",
+    "canvasOpacity": "0",
+    "imgVisibleWidth": 1296,
+    "identicalScreenshots800ms": true,
+    "errors": []
+  }
+}

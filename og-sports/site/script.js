@@ -1,4 +1,4 @@
-/* OG SPORTS v7 — progressive enhancement only. Without JS every scene, text and image stays readable. */
+/* OG SPORTS v8 — progressive enhancement only. Without JS the logo (SVG) and the legal notice stay visible. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -8,7 +8,7 @@
 
   /* Language: every translatable node carries data-de / data-en (labels and alt texts likewise). */
   let lang = 'de';
-  const languageButton = document.querySelector('.site-header .language');
+  const languageButton = document.querySelector('.footer .language');
   function translate(next) {
     lang = next;
     root.lang = next;
@@ -22,22 +22,23 @@
   }
   languageButton.addEventListener('click', () => translate(lang === 'de' ? 'en' : 'de'));
 
-  /* v7 — the film. Only with WebGL 2 and without reduced motion; otherwise the calm version (stills + text).
-     The 3D code (film.js + three.js) loads after the page has loaded, so the poster stays the first paint. */
+  /* v8 — the liquid logo (liquid.js, own WebGL 2 code). With reduced motion one still frame, no loop, no pointer;
+     without WebGL 2 the SVG logo stays on the grain background. Loads after the page, so the SVG is the first paint. */
   const webgl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-  if (!reduced.matches && webgl2) {
-    root.classList.add('film');
-    const cue = () => { if (scrollY > 40) { root.classList.add('film-moved'); removeEventListener('scroll', cue); } };
-    addEventListener('scroll', cue, { passive: true });
-    const boot = () => import('./film.js').then(m => m.start({ lang: () => lang })).catch(error => {
-      console.warn('OG SPORTS film unavailable, calm version shown', error);
-      root.classList.remove('film', 'film-live', 'film-past');
+  if (webgl2) {
+    const capture = /[?&]capture\b/.test(location.search);
+    const boot = () => import('./liquid.js').then(m => m.start({
+      img: document.querySelector('.mark-img'), canvas: document.getElementById('liquid-canvas'), still: reduced.matches, capture
+    })).catch(error => {
+      console.warn('OG SPORTS liquid logo unavailable, SVG shown', error);
+      root.classList.remove('liquid-live');
     });
-    if (document.readyState === 'complete') setTimeout(boot, 0);
-    else addEventListener('load', () => setTimeout(boot, 0), { once: true });
+    const ready = () => document.querySelector('.mark-img').decode().catch(() => {}).then(() => setTimeout(boot, 0));
+    if (document.readyState === 'complete') ready();
+    else addEventListener('load', ready, { once: true });
   }
 
-  /* Dialogs: legal notice and image credits. */
+  /* Dialogs: contact (local draft) and legal notice. */
   const openers = new WeakMap();
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
