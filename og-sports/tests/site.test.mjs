@@ -30,7 +30,8 @@ test('v9: the only image is the official white wordmark, inside the single h1, a
   assert.match(h1, /<img alt="OG SPORTS" class="mark-img"[^>]*fetchpriority="high"[^>]*src="assets\/og-sports-white\.svg"/);
   assert.equal((main.match(/<img\b/g) || []).length, 1, 'nothing but the mark');
   assert.doesNotMatch(html + js, /film\.js|liquid\.js|stick-viewer|<video/, 'v7 film, v8 liquid and viewers are not loaded');
-  assert.match(main, /Original Grind\. Own Greatness\./, 'the claim from the brand kit');
+  assert.match(main, />Own Greatness\.</, 'one line only (Fabi 22.12.2026)');
+  assert.doesNotMatch(html, /Original Grind/i, 'no second claim anywhere on the page');
 });
 
 test('the canvas is decoration only and the effect loads on demand', () => {
@@ -133,7 +134,7 @@ test('serves the site with correct MIME types without exposing repo files', asyn
   try {
     const base = `http://127.0.0.1:${server.address().port}`;
     const home = await fetch(base); assert.equal(home.status, 200); assert.match(home.headers.get('content-type'), /text\/html/);
-    assert.match(await home.text(), /Original Grind\. Own Greatness\./);
+    assert.match(await home.text(), />Own Greatness\.</);
     const script = await fetch(`${base}/mercury.js`); assert.equal(script.status, 200); assert.match(script.headers.get('content-type'), /javascript/);
     const asset = await fetch(`${base}/assets/og-sports-white.svg`); assert.equal(asset.status, 200); assert.match(asset.headers.get('content-type'), /image\/svg\+xml/);
     assert.equal((await fetch(`${base}/.git/config`)).status, 403);

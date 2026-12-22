@@ -78,7 +78,7 @@ Die vorhandenen Playwright/Chromium-Tests sind ebenso zu prüfen. **Bei Architek
 
 ## 3. Markenstrategie: OG SPORTS ≠ OG FASTR
 
-**OG SPORTS** ist die Dachmarke. Markenidee: **Original Grind. Own Greatness.** Der Auftritt soll deutlich mehr sein als ein Running Club oder ein einzelner Produktshop. Er kann Kultur, kreative Produkte, Bewegung, Menschen und Formate verbinden.
+**OG SPORTS** ist die Dachmarke. Markenidee: **Own Greatness.** (seit 22.12.2026 der einzige Spruch, Fabi: „OG Sports, Own Greatness, fertig“; „Original Grind“ nicht mehr verwenden) Der Auftritt soll deutlich mehr sein als ein Running Club oder ein einzelner Produktshop. Er kann Kultur, kreative Produkte, Bewegung, Menschen und Formate verbinden.
 
 **OG FASTR / FASTR** ist eine Bewegung innerhalb dieses Ökosystems. Die Schreibweise ist **FASTR**, nie „Faster“. Die Website muss den Zusammenhang zeigen, ohne beide Identitäten zu vermischen.
 

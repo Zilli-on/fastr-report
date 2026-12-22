@@ -1,23 +1,27 @@
-/* OG SPORTS v9 — the logo as a floating mercury body in a dark universe (Fabi 21.12.2026). Own WebGL 2 code, no
-   library.
+/* OG SPORTS v10 — the logo as one thick, slow mass of liquid metal in a dark universe (Fabi 22.12.2026). Own WebGL 2
+   code, no library.
 
    1 The official SVG (the <img> in the h1) is rasterised once into a signed distance field (CPU, exact Euclidean
      transform) plus a "local stroke half-width" channel. Nothing is redrawn: the outline is that field's zero line.
-   2 The body is a rounded extrusion of that 2D field, raymarched as a 3D distance function: every stroke is a
-     rounded tube of mercury, the silhouette seen frontally is exactly the SVG (orthographic camera). It floats:
-     slow bob and sway, the orientation follows the pointer / the phone's tilt sensor softly.
-   3 Dragging through it tears drops off (spheres, smooth-min union with the body, a dent where the mass left, a
-     viscous strand while stretched). They float freely for a moment and are pulled home by a critically damped
-     spring, melting back in with soft necks. After at most ~2.6 s every drop is home.
-   4 The universe (dark-matter filaments, star dust, a dark core and radial streaks that pull to the centre) is baked
-     once into a texture and only sampled per frame, with a slight parallax. The mercury reflects the same sky plus
-     one big soft light, so body and space belong together.
+   2 The body is a fat, pillowy extrusion of that 2D field, raymarched as a 3D distance function (orthographic camera,
+     so the frontal silhouette is the SVG). It floats, and a slow wave travels through it like a snake.
+   3 Dragging through it pulls the mass along like hot wax: the space around the pointer is warped (a smooth, one-to-one
+     domain warp), so the metal stretches, bulges towards the viewer and thins behind, but it can never tear, drip or
+     merge two letters. Let go and it flows back on a heavy, underdamped spring (slow, a small overshoot).
+   4 The universe (dark-matter filaments, star dust, a dark core, a still spiral of dust) is baked once into a texture
+     and only sampled per frame, with a slight parallax. The metal reflects a smooth version of the same sky plus a
+     few big soft lights.
    Reduced motion: one still frame in the neutral pose, no loop, no pointer. Without WebGL 2 this file never loads. */
 
 const PAD = 80;          // svg units of distance field around the mark
 const HALF = 2;          // svg units: flat half depth of the slab before rounding
-const ROUND = 42;         // svg units: maximum edge radius (fat strokes become fully round tubes)
-const MAXD = 10;         // drops at once
+const ROUND = 58;        // svg units: maximum edge radius (fat strokes become fully round tubes)
+const DEEP = 1.45;       // depth / width of the profile: deeper than wide, a pillowy, thick body
+const SWELL = 24;        // svg units: how far wide parts swell beyond the tube
+const MAXG = 6;          // grabs (places where the mass is being pulled) at once, plus one that reaches for the pointer
+const SPLIT = 238;       // svg y between OG (pulled) and SPORTS (only the slow wave, never pulled)
+const SIG = 130;         // svg units: size of the region one grab moves
+const REACH = SIG * 1.45;  // svg units: the longest a grab can stretch the mass (one-to-one up to ~1.6 SIG)
 const ENC = 4;           // background colours are stored ×4 in the 8-bit texture (less banding in the dark)
 const VB = [1156, 313];
 
@@ -55,10 +59,8 @@ void main() {
   float ridge = 1. - abs(fbm(q * 5.2 + vec2(n1 * 1.6, 4.1)) * 2. - 1.);
   float fil = pow(ridge, 8.) * smoothstep(.38, .78, n1);
   float cloud = smoothstep(.35, .95, fbm(q * 1.5 + 9.3));
-  // the pull: noise that changes fast with the angle and slowly with the distance -> streaks towards the centre
   vec2 v = pc - uC;
   float rad = length(v / vec2(1., 1.45)) * S;
-  vec2 dir = normalize(v + 1e-4);
   // a slow, static spiral of dust that winds into the centre (log-polar noise, twisted with the distance)
   float lr = log(rad + .02), a2 = atan(v.y, v.x) + lr * 2.3;
   float sw = fbm(vec2(cos(a2), sin(a2)) * 2.6 + vec2(lr * 1.7, 3.));
@@ -73,7 +75,7 @@ void main() {
   c += vec3(.016, .016, .024) * exp(-pow((e - 1.18) / .07, 2.));   // a faint, thin lens ring
   float vig = smoothstep(1.25, .15, length((pc / uRes - .5) * vec2(1., uRes.y / uRes.x)) * 1.6);
   c *= mix(.3, 1., vig);
-  // star dust in three sizes, sparse; fewer near the dark core
+  // star dust in four sizes, sparse; fewer near the dark core
   float st = star(pc, 3., .985, .55, 0.) * .5 + star(pc, 9., .96, .8, 17.) * .8 + star(pc, 31., .9, 1.3, 41.)
            + star(pc, 70., .82, 3.2, 91.) * .22;   // a few far, soft, blurred ones for depth
   st += star(pc, 5., .985, .6, 77.) * .4 * fil * 6.;
@@ -92,56 +94,57 @@ uniform vec2 uUnits;                     // field size in svg units (incl. pad)
 uniform mat3 uRot; uniform vec3 uT;      // body -> world: R * p + T (svg units, y up, viewer at -z)
 uniform float uZ0;                       // world z where the ray starts (just in front of the nearest metal)
 uniform vec4 uBox;                       // css px region that is raymarched (x0, y0, x1, y1)
-uniform vec4 uDrop[${MAXD}], uHome[${MAXD}], uSeg[${MAXD}]; uniform float uSegR[${MAXD}]; uniform int uN;
-int gMask = 0;                           // the drops near this pixel (bit i), chosen once per pixel
-uniform float uGrainT, uMask, uTime, uWob; uniform vec2 uLook, uPar;
-const float PAD = ${PAD.toFixed(1)}, HALF = ${HALF.toFixed(1)}, ROUND = ${ROUND.toFixed(1)};
+uniform vec4 uG[${MAXG + 1}];                // grabs: centre (where the pulled mass is now) and displacement, body units
+uniform float uGB[${MAXG + 1}];              // grabs: how far the pulled mass bulges towards the viewer
+uniform vec3 uGS[${MAXG + 1}];               // grabs: centre on screen (css px) and reach in px, for the per-pixel choice
+uniform int uN;
+int gMask = 0;                           // the grabs near this pixel (bit i), chosen once per pixel
+uniform float uGrainT, uMask, uTime, uWave; uniform vec2 uLook, uPar;
+const float PAD = ${PAD.toFixed(1)}, HALF = ${HALF.toFixed(1)}, ROUND = ${ROUND.toFixed(1)}, DEEP = ${DEEP.toFixed(2)}, SWELL = ${SWELL.toFixed(1)};
+const float INV2S2 = ${(1 / (2 * SIG * SIG)).toExponential(6)};
 ${NOISE}
 uint pcg(uint v) { uint s = v * 747796405u + 2891336453u; uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
 float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 
-vec3 field(vec2 xy) {                    // x: sharp signed distance, y: smoothed distance, z: local half width
+vec4 field(vec2 xy) {                    // x: OG sharp distance, y: OG smoothed distance, z: local half width, w: SPORTS distance
   vec2 s = vec2(xy.x + ${(VB[0] / 2).toFixed(1)}, ${(VB[1] / 2).toFixed(1)} - xy.y) + PAD;
-  vec3 f = texture(uSdf, s / uUnits).rgb;
+  vec4 f = texture(uSdf, s / uUnits);
   vec2 q = abs(s - uUnits * .5) - uUnits * .5;
   float outside = length(max(q, 0.));
-  return vec3(f.x + outside, f.y + outside, f.z);
+  return vec4(f.x + outside, f.y + outside, f.z, f.w + outside);
 }
-float body(vec3 p) {                     // a pillow over the 2D shape: round rim, every stroke a tube, wide parts swell
-  vec3 f = field(p.xy);
-  float sd = mix(f.x, smin(f.y, f.x * .4, 18.), smoothstep(2., 10., -f.x));   // exact at the rim; inside smooth, no holes at spikes
-  float R = max(3., smin(f.z * .9, ROUND, 24.));                              // a soft cap, a hard one creases
+float slab(float sharp, float soft, float hw, float bulge, float z) {   // a fat pillow over a 2D shape
+  float sd = mix(sharp, smin(soft, sharp * .4, 18.), smoothstep(2., 10., -sharp)) - 3.;   // a little bolder; inside smooth
+  float R = max(3., smin(hw * .95, ROUND, 26.));                          // a soft cap, a hard one creases
   float u = max(-sd, 0.), x = min(u / R, 1.);
-  float sw = max(0., -f.y - R);                                               // the swell follows the smooth field: no cone, no nub
-  float h = R * sqrt(x * (2. - x)) + 9. * (1. - exp(-sw * sw / 900.)) + HALF;   // circle at the rim, then a gentle swell
-  float wob = uWob * sin(p.x * .021 + uTime * .9) * sin(p.y * .034 - uTime * .7 + p.x * .006) * smoothstep(2., 14., f.z);
-  return max(sd, (abs(p.z) - h) * .6) + wob * .9;   // a slow heavy wobble at rest
+  float sw = max(0., -soft - R);                                            // the swell follows the smooth field
+  float h = DEEP * R * sqrt(x * (2. - x)) + SWELL * (1. - exp(-sw * sw / 900.)) + HALF + bulge * smoothstep(0., 14., u);
+  return max(sd, (abs(z) - h) * .5);
 }
-float capsule(vec3 p, vec3 a, vec3 b, float r) {
-  vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-3), 0., 1.);
-  return length(pa - ba * h) - r;
-}
-float map(vec3 p) {
-  float d = body(p);
-  for (int i = 0; i < ${MAXD}; i++) {    // where a drop left, the body has a dent that fills again as it returns
+float body(vec3 p) {
+  // the pull: a smooth one-to-one warp of the space around each grab (material from the anchor shows at the centre)
+  vec2 dq = vec2(0.); float bulge = 0.;
+  for (int i = 0; i < ${MAXG + 1}; i++) {
     if (i >= uN) break;
     if ((gMask & (1 << i)) == 0) continue;
-    vec4 D = uDrop[i], H = uHome[i];
-    float dr = D.w * .5 * clamp(length(D.xyz - H.xyz) / (D.w * 2.2), 0., 1.);
-    if (dr > .5) d = -smin(-d, length(p - H.xyz) - dr, dr * 1.4);   // a smooth hollow, never a rough pit
+    vec2 v = p.xy - uG[i].xy;
+    float w = exp(-dot(v, v) * INV2S2);
+    dq += uG[i].zw * w; bulge += uGB[i] * w;
   }
-  for (int i = 0; i < ${MAXD}; i++) {    // the drops, melted in with soft necks; a viscous strand while stretched
-    if (i >= uN) break;
-    if ((gMask & (1 << i)) == 0) continue;
-    vec4 D = uDrop[i], H = uHome[i];
-    float s = length(p - D.xyz) - D.w;
-    if (H.w > .3) s = smin(s, capsule(p, H.xyz, D.xyz, H.w), D.w * 1.1);
-    d = smin(d, s, D.w * .75);
-  }
-  return d;
+  // alive at rest: a slow wave travels through the whole body from left to right, like a snake; the thickness breathes
+  vec2 w = p.xy, ws = p.xy;
+  float ph = w.x * .0146 - uTime * 1.25;
+  w.y -= uWave * sin(ph);                          // OG snakes; SPORTS only sways along, gently, as one line
+  w.x -= uWave * .25 * sin(w.y * .02 + uTime * .8);
+  ws.y -= uWave * .3 * sin(ws.x * .0052 - uTime * 1.25);
+  float zs = p.z / (1. + uWave * .006 * sin(ph * 1.3 + 1.7));
+  float sp = slab(field(ws).w, field(ws).w, field(ws).z, 0., p.z);   // SPORTS: never pulled
+  vec4 g = field(w - dq);                          // OG: the pull on top of the wave
+  return min(slab(g.x, g.y, g.z, bulge, zs), sp);
 }
+float map(vec3 p) { return body(p); }
 vec3 normalAt(vec3 p) {
-  const vec2 k = vec2(1., -1.); float e = 1.1;
+  const vec2 k = vec2(1., -1.); float e = 1.2;
   return normalize(k.xyy * map(p + k.xyy * e) + k.yyx * map(p + k.yyx * e) + k.yxy * map(p + k.yxy * e) + k.xxx * map(p + k.xxx * e));
 }
 
@@ -154,26 +157,30 @@ vec3 sky(vec2 pc) {                      // the baked universe, with a slight le
   float near = texture(uBg, bgUv(pc - lens + uPar * 9.)).a;
   return far.rgb / ${ENC.toFixed(1)} + vec3(.9, .92, 1.) * near;
 }
-vec3 env(vec3 r) {                       // what the mercury reflects: dark space, a few big soft lights, a broad horizon
+vec3 env(vec3 r) {                       // what the metal reflects: dark space, a few big soft lights, a broad horizon
   vec2 s = r.xy + uLook * vec2(.16, .11);
-  // the sky, procedural and smooth (no 8-bit bands): faint haze and a few stars of the same universe
   float haze = vnoise(s * 2.3 + 4.1) * .6 + vnoise(s * 5.1 + 1.3) * .4;
   vec2 sc = s * 90.; vec2 id = floor(sc);
   float star = step(.994, hash(id)) * exp(-dot(sc - id - .5, sc - id - .5) * 18.);
   vec3 space = vec3(.95, .96, 1.) * (.012 + .05 * haze * haze) + vec3(1.) * star * .45;
-  float key = exp(-pow(length((s - vec2(-.1, .5)) / vec2(1.05, .32)), 4.)) * smoothstep(-.3, .4, -r.z) * 1.25;   // big soft light above
+  float key = exp(-pow(length((s - vec2(-.1, .55)) / vec2(1.2, .55)), 2.)) * smoothstep(-.3, .4, -r.z) * 1.05;   // big soft light above
   float side = exp(-pow(length((s - vec2(.95, .05)) / vec2(.32, .6)), 2.)) * .55;                     // a broad bloom from the right
-  float horizon = exp(-pow((s.y + .05) / .1, 2.)) * smoothstep(1.1, .2, abs(s.x)) * .6;              // a wide, soft horizon band
+  float horizon = exp(-pow((s.y + .05) / .24, 2.)) * smoothstep(1.1, .2, abs(s.x)) * .42;              // a wide, soft horizon band
   float under = .2 * smoothstep(-.05, -.8, s.y) * smoothstep(1.2, .1, abs(s.x));                       // the lower contour still reads
   return space + vec3(1.2, 1.21, 1.25) * key + vec3(.95, .96, 1.) * (side + horizon + under);
 }
-vec3 shade(vec3 p, vec3 rdB) {
+vec3 shade(vec3 p) {
   vec3 n = normalAt(p);
   vec3 nw = uRot * n;
   vec3 r = reflect(vec3(0., 0., 1.), nw);
   float c = clamp(-nw.z, 0., 1.);
-  vec3 m = env(r) * (.78 + .22 * pow(1. - c, 5.));
-  m *= mix(.4, .94, smoothstep(0., .35, c)) * vec3(.93, .95, 1.);   // dense, faintly cool grey metal; the flanks turn black     // the flanks turn towards the black, the body reads as volume
+  vec3 m = env(r) * (.62 + .2 * pow(1. - c, 5.));
+  m *= mix(.62, .92, smoothstep(0., .45, c)) * vec3(.93, .95, 1.);   // dense, faintly cool grey metal; the flanks turn black
+  // volume: a soft key light from the upper left models the round body, creases and the pulled necks get darker
+  float dif = max(dot(nw, normalize(vec3(-.45, .62, -.64))), 0.);
+  float ao = clamp(.35 + .65 * map(p + n * 10.) / 10., 0., 1.);
+  m = (m + vec3(.13, .135, .15) * (.25 + .75 * dif) * dif) * mix(.55, 1., ao);   // a dense body: some light is diffuse, not only mirror
+  m += vec3(.55, .6, .75) * .16 * pow(1. - c, 3.) * smoothstep(-.2, .6, nw.y + .3 * nw.x);   // a cool rim from above: the thickness reads from the front
   return m;
 }
 
@@ -182,26 +189,32 @@ void main() {
   vec3 col = uMask > .5 ? vec3(0.) : sky(pc);
   float cover = 0.; vec3 metal = vec3(0.);
   if (pc.x > uBox.x && pc.x < uBox.z && pc.y > uBox.y && pc.y < uBox.w) {
-    for (int i = 0; i < ${MAXD}; i++) {     // 2D test against each drop's projected path home -> drop (css px)
+    for (int i = 0; i < ${MAXG + 1}; i++) {     // the grabs whose region reaches this pixel
       if (i >= uN) break;
-      vec2 a = uSeg[i].xy, b = uSeg[i].zw, pa = pc - a, ba = b - a;
-      float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-3), 0., 1.);
-      if (length(pa - ba * h) < uSegR[i]) gMask |= 1 << i;
+      if (length(pc - uGS[i].xy) < uGS[i].z) gMask |= 1 << i;
     }
     vec3 rw = vec3((pc.x - uC.x) * uK, (uC.y - pc.y) * uK, -uZ0);
     vec3 ro = (rw - uT) * uRot, rd = vec3(0., 0., 1.) * uRot;    // into body space (R^T)
     float t = 0., dmin = 1e9, tmin = 0., pix = uK / uDpr;
     bool hit = false;
-    for (int i = 0; i < 64; i++) {
+    float stepK = gMask == 0 ? .85 : .6;      // a warped field is less exact: smaller steps, no holes
+    for (int i = 0; i < 80; i++) {
       float d = map(ro + rd * t);
       if (d < dmin) { dmin = d; tmin = t; }
       if (d < .4) { hit = true; break; }
-      t += d * (gMask == 0 ? .9 : .7);      // near drops the field is less exact: smaller steps, no holes
+      t += d * stepK;
       if (t > uZ0 * 2. + 12.) break;          // through the slab and out the back: a miss
     }
     if (hit) cover = 1.;
     else if (dmin < pix * 1.6) { cover = smoothstep(pix * 1.6, 0., dmin); t = tmin; }
-    if (cover > 0. && uMask < .5) metal = shade(ro + rd * t, rd);
+    if (cover > 0. && uMask < .5) metal = shade(ro + rd * t);
+    if (uMask < .5 && cover < 1.) {
+      // the body hangs in the space: a faint cold light it throws below itself and a soft dark contact around it
+      vec2 bxy = rw.xy - uT.xy;
+      vec4 fb = field(bxy + vec2(0., 26.)), fa = field(bxy), fs = field(bxy + vec2(-14., 34.));
+      float below = min(fb.x, fb.w), around = min(fa.x, fa.w), shadow = min(fs.x, fs.w);
+      col = col * (1. - .12 * exp(-max(around, 0.) / 10.)) * (1. - .45 * exp(-max(shadow, 0.) / 26.)) + vec3(.72, .75, .9) * .026 * exp(-max(below, 0.) / 22.);
+    }
   }
   if (uMask > .5) { o = vec4(vec3(cover > .5 ? 1. : 0.), 1.); return; }
   col = mix(col, metal, cover);
@@ -278,29 +291,34 @@ async function distanceField(src, scale) {
   const cx = cv.getContext('2d', { willReadFrequently: true });
   cx.drawImage(im, PAD * scale, PAD * scale, VB[0] * scale, VB[1] * scale);
   const a = cx.getImageData(0, 0, w, h).data;
-  const INF = 1e20, outer = new Float64Array(w * h), inner = new Float64Array(w * h);
-  for (let i = 0; i < w * h; i++) {
-    const al = a[i * 4 + 3] / 255;
-    outer[i] = al === 1 ? 0 : al === 0 ? INF : Math.max(0, .5 - al) ** 2;
-    inner[i] = al === 1 ? INF : al === 0 ? 0 : Math.max(0, al - .5) ** 2;
-  }
-  edt(outer, w, h); edt(inner, w, h);
-  const sharp = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) sharp[i] = (Math.sqrt(outer[i]) - Math.sqrt(inner[i])) / scale;
+  const INF = 1e20, split = Math.round((SPLIT + PAD) * scale);
+  const sdf = top => {                     // signed distance of one part: OG (rows above the split) or SPORTS (below)
+    const outer = new Float64Array(w * h), inner = new Float64Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      const al = ((i / w | 0) < split) === top ? a[i * 4 + 3] / 255 : 0;
+      outer[i] = al === 1 ? 0 : al === 0 ? INF : Math.max(0, .5 - al) ** 2;
+      inner[i] = al === 1 ? INF : al === 0 ? 0 : Math.max(0, al - .5) ** 2;
+    }
+    edt(outer, w, h); edt(inner, w, h);
+    const out = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) out[i] = (Math.sqrt(outer[i]) - Math.sqrt(inner[i])) / scale;
+    return out;
+  };
+  const sharp = sdf(true), sports = sdf(false);
   const soft = blur(sharp.slice(), w, h, Math.max(2, Math.round(7 * scale)), 3);
   blur(sharp, w, h, Math.max(1, Math.round(1.8 * scale)), 2);
-  // local half width: the deepest inside distance nearby (max filter), smoothed so the tubes have no ribs
-  // (a smooth soft maximum: blurred 6th powers, so there are no square plateaus that would crease the tubes)
+  blur(sports, w, h, Math.max(1, Math.round(1.8 * scale)), 2);
+  // local half width: a smooth soft maximum of the inside distance nearby (blurred 14th powers), no ribs in the tubes
   const thick = new Float32Array(w * h), norm = 40, pw = 14;
-  for (let i = 0; i < w * h; i++) thick[i] = (Math.max(0, -sharp[i]) / norm) ** pw;
-  blur(thick, w, h, Math.max(1, Math.round(ROUND * .14 * scale)), 3);
+  for (let i = 0; i < w * h; i++) thick[i] = (Math.max(0, -Math.min(sharp[i], sports[i])) / norm) ** pw;
+  blur(thick, w, h, Math.max(1, Math.round(ROUND * .1 * scale)), 3);
   for (let i = 0; i < w * h; i++) thick[i] = norm * thick[i] ** (1 / pw) * 1.2;
   const rgba = new Float32Array(w * h * 4);
-  for (let i = 0; i < w * h; i++) { rgba[i * 4] = sharp[i]; rgba[i * 4 + 1] = soft[i]; rgba[i * 4 + 2] = thick[i]; rgba[i * 4 + 3] = 0; }
-  const sample = (x, y) => {               // svg units, svg y down; nearest texel, for the drop logic on the CPU
-    const i = Math.round((x + PAD) * scale), j = Math.round((y + PAD) * scale);
-    if (i < 0 || j < 0 || i >= w || j >= h) return [PAD, 0];
-    return [sharp[j * w + i], thick[j * w + i]];
+  for (let i = 0; i < w * h; i++) { rgba[i * 4] = sharp[i]; rgba[i * 4 + 1] = soft[i]; rgba[i * 4 + 2] = thick[i]; rgba[i * 4 + 3] = sports[i]; }
+  const sample = (x, y) => {               // OG distance, svg units, svg y down; bilinear, for the pointer logic on the CPU
+    const fx = Math.min(w - 1.001, Math.max(0, (x + PAD) * scale)), fy = Math.min(h - 1.001, Math.max(0, (y + PAD) * scale));
+    const i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * w + i;
+    return (sharp[k] * (1 - u) + sharp[k + 1] * u) * (1 - v) + (sharp[k + w] * (1 - u) + sharp[k + w + 1] * u) * v;
   };
   return { data: rgba, w, h, units: [w / scale, h / scale], sample };
 }
@@ -308,9 +326,7 @@ async function distanceField(src, scale) {
 // rotation body -> world: yaw (around y) then pitch (around x); column-major for uniformMatrix3fv
 function rotation(yaw, pitch) {
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  // R = Rx(pitch) * Ry(yaw)
-  const m = [cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy];   // columns
-  return m;
+  return [cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy];   // R = Rx(pitch) * Ry(yaw), columns
 }
 const apply = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
 
@@ -360,55 +376,52 @@ export async function start({ img, canvas, still = false, capture = false }) {
   }
   function size() {
     cssW = innerWidth; cssH = innerHeight; rect = rectOf();
-    const w = Math.round(cssW * quality), h = Math.round(cssH * quality);
-    W = canvas.width = w; H = canvas.height = h;
+    W = canvas.width = Math.round(cssW * quality); H = canvas.height = Math.round(cssH * quality);
     bakeSky();
   }
   size();
 
-  // pointer / tilt sensor
-  const ptr = { x: 0, y: 0, has: false, lookX: 0, lookY: 0, tx: 0, ty: 0, sensor: false };
+  // pointer / tilt sensor, and the grabs: where the pointer holds the mass and pulls it along
+  const ptr = { lookX: 0, lookY: 0, tx: 0, ty: 0, sensor: false };
   const toBody = (cx, cy) => [(cx - rect[0] - rect[2] / 2) * VB[0] / rect[2], (rect[1] + rect[3] / 2 - cy) * VB[0] / rect[2]];
-  let last = null, travel = 0;
-  const drops = [];
-  let seed = 1;
-  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const inside = (bx, by) => field.sample(bx + VB[0] / 2, VB[1] / 2 - by);
+  const grabs = [];
+  let held = null, last = null;
+  // the reach: the mass leans out towards a pointer that is near it (a slow, heavy bulge), and falls back when it leaves
+  const hov = { a: [0, 0], D: [0, 0], V: [0, 0], T: [0, 0], at: null, seen: -1, down: false, mouse: true };
+  const sat = (vx, vy) => {                // a rubber limit: the pull follows the pointer, then saturates at REACH
+    const l = Math.hypot(vx, vy); if (l < 1e-6) return [0, 0];
+    const k = REACH * Math.tanh(l / REACH) / l; return [vx * k, vy * k];
+  };
+  function release() { if (held) { held.held = false; held.T = [0, 0]; held = null; } }
   function onMove(e) {
     const now = e.timeStamp ?? performance.now();
-    ptr.x = e.clientX; ptr.y = e.clientY; ptr.has = true;
+    hov.seen = time; hov.mouse = e.pointerType ? e.pointerType === 'mouse' : true;
     if (!ptr.sensor) { ptr.tx = (e.clientX / cssW) * 2 - 1; ptr.ty = 1 - (e.clientY / cssH) * 2; }
     const [bx, by] = toBody(e.clientX, e.clientY);
-    if (last) {
-      const dt = Math.max(1 / 240, (now - last.t) / 1000);
-      const vx = (bx - last.x) / dt, vy = (by - last.y) / dt, dist = Math.hypot(bx - last.x, by - last.y);
-      const [sd, half] = field.sample(bx + VB[0] / 2, VB[1] / 2 - by);
-      const speed = Math.hypot(vx, vy);
-      if (sd < -2 && speed > 120) {
-        travel += dist;
-        const spacing = speed > 900 ? 38 : 52;
-        while (travel > spacing && drops.length < MAXD) { travel -= spacing; spawn(bx, by, vx, vy, half, sd); }
-        if (drops.length >= MAXD) travel = 0;
+    hov.at = [bx, by];
+    const moved = last ? Math.hypot(bx - last.x, by - last.y) : 0;
+    if (held) {
+      const vx = bx - held.a[0], vy = by - held.a[1];
+      if (Math.hypot(vx, vy) > REACH * 2.3) release();          // pulled past its reach: it lets go and flows back
+      else { held.T = sat(vx, vy); held.idle = 0; }
+    }
+    if (!held && last && moved > .5 && inside(bx, by) < -2 && by > VB[1] / 2 - SPLIT) {
+      if (grabs.length >= MAXG) {                                // full: forget the calmest grab that is already let go
+        let k = -1, best = Infinity;
+        grabs.forEach((g, i) => { const e2 = Math.hypot(...g.D) + Math.hypot(...g.V) * .3; if (!g.held && e2 < best) { best = e2; k = i; } });
+        if (k >= 0) grabs.splice(k, 1);
       }
+      if (grabs.length < MAXG) { held = { a: [bx, by], D: [0, 0], V: [0, 0], T: [0, 0], held: true, idle: 0 }; grabs.push(held); }
     }
     last = { x: bx, y: by, t: now };
   }
-  function spawn(x, y, vx, vy, half, sd) {
-    // the drop is flung out of the stroke: along the outward normal of the nearest edge, plus a part of the drag
-    const sp = Math.min(1, Math.hypot(vx, vy) / 1200);
-    const r = Math.max(8, Math.min(30, half * .8)) * (.6 + rand() * .8);   // a few big, many small
-    const k = Math.min(1, 900 / Math.max(1, Math.hypot(vx, vy)));
-    const e = 3, gx = field.sample(x + e + VB[0] / 2, VB[1] / 2 - y)[0] - field.sample(x - e + VB[0] / 2, VB[1] / 2 - y)[0];
-    const gy = field.sample(x + VB[0] / 2, VB[1] / 2 - y - e)[0] - field.sample(x + VB[0] / 2, VB[1] / 2 - y + e)[0];
-    let gl2 = Math.hypot(gx, gy); let nx = gx / (gl2 || 1), ny = gy / (gl2 || 1);
-    if (gl2 < 1e-3) { const a = rand() * 6.283; nx = Math.cos(a); ny = Math.sin(a); }
-    const out = (400 + 360 * sp) * (.75 + rand() * .5);
-    const v = [vx * k * .3 + nx * out, vy * k * .3 + ny * out, -(30 + rand() * 50)];
-    drops.push({ h: [x, y, 0], p: [x, y, 0], v, r, age: 0, free: .7 + rand() * .35 });
-  }
   if (interactive && !capture) {
     addEventListener('pointermove', onMove, { passive: true });
-    addEventListener('pointerdown', e => { last = null; travel = 0; onMove(e); }, { passive: true });
-    addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') { last = null; ptr.has = false; if (!ptr.sensor) { ptr.tx = 0; ptr.ty = 0; } } }, { passive: true });
+    addEventListener('pointerdown', e => { hov.down = true; release(); last = null; onMove(e); }, { passive: true });
+    addEventListener('pointerup', e => { hov.down = false; if (e.pointerType !== 'mouse') { release(); last = null; if (!ptr.sensor) { ptr.tx = 0; ptr.ty = 0; } } }, { passive: true });
+    addEventListener('pointercancel', () => { hov.down = false; release(); last = null; }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { hov.at = null; release(); last = null; }, { passive: true });
     addEventListener('deviceorientation', e => {
       if (e.gamma == null || e.beta == null) return;
       ptr.sensor = true;
@@ -417,54 +430,74 @@ export async function start({ img, canvas, still = false, capture = false }) {
     }, { passive: true });
   }
 
-  function stepDrops(dt) {
-    const W0 = 6.2;
-    for (let i = drops.length - 1; i >= 0; i--) {
-      const d = drops[i]; d.age += dt;
-      if (d.age < d.free) {
-        const damp = Math.exp(-1.9 * dt);
-        for (let a = 0; a < 3; a++) { d.v[a] *= damp; d.p[a] += d.v[a] * dt; }
-      } else {
-        for (let a = 0; a < 3; a++) {
-          const acc = -W0 * W0 * (d.p[a] - d.h[a]) - 2 * W0 * d.v[a];
-          d.v[a] += acc * dt; d.p[a] += d.v[a] * dt;
-        }
+  function stepHover(dt) {
+    const live = hov.at && time - hov.seen < 1.6 && (hov.mouse || hov.down);
+    let tx = 0, ty = 0;
+    if (live) {
+      const [px, py] = hov.at, sx = px + VB[0] / 2, sy = VB[1] / 2 - py, e = 3;
+      const sd = field.sample(sx, sy);
+      if (sd > 0 && sd < SIG * 1.7 && py > VB[1] / 2 - SPLIT - 20) {
+        let gx = field.sample(sx + e, sy) - field.sample(sx - e, sy), gy = -(field.sample(sx, sy + e) - field.sample(sx, sy - e));
+        const gl2 = Math.hypot(gx, gy) || 1; gx /= gl2; gy /= gl2;
+        const nx = px - gx * sd, ny = py - gy * sd;                    // the nearest point of the surface
+        const k = .75 * Math.min(1, (SIG * 1.7 - sd) / (SIG * .5));   // fades out with the distance
+        const f = 1 - Math.exp(-dt / .22);                             // the anchor glides, it never jumps
+        if (Math.hypot(...hov.D) < 1) { hov.a[0] = nx; hov.a[1] = ny; }
+        else { hov.a[0] += (nx - hov.a[0]) * f; hov.a[1] += (ny - hov.a[1]) * f; }
+        [tx, ty] = sat((px - hov.a[0]) * k, (py - hov.a[1]) * k);
+        const l = Math.hypot(tx, ty), cap = SIG * 1.15; if (l > cap) { tx *= cap / l; ty *= cap / l; }
       }
-      const dist = Math.hypot(d.p[0] - d.h[0], d.p[1] - d.h[1], d.p[2] - d.h[2]);
-      if ((d.age > d.free + .4 && dist < .8) || d.age > 2.6) drops.splice(i, 1);
+    }
+    hov.T = [tx, ty];
+    const om = live ? 5.5 : 3.1, ze = live ? 1 : .42;
+    for (let a = 0; a < 2; a++) { const acc = om * om * (hov.T[a] - hov.D[a]) - 2 * ze * om * hov.V[a]; hov.V[a] += acc * dt; hov.D[a] += hov.V[a] * dt; }
+  }
+  function stepGrabs(dt) {
+    stepHover(dt);
+    // held: the mass follows the pull heavily (critically damped, ~0.25 s lag); let go: a slow, underdamped return
+    for (let i = grabs.length - 1; i >= 0; i--) {
+      const g = grabs[i];
+      if (g.held && (g.idle += dt) > .4) release();             // the pointer rests: the wax slides off it
+      const om = g.held ? 7.5 : 3.1, ze = g.held ? 1 : .42;
+      for (let a = 0; a < 2; a++) {
+        const acc = om * om * (g.T[a] - g.D[a]) - 2 * ze * om * g.V[a];
+        g.V[a] += acc * dt; g.D[a] += g.V[a] * dt;
+      }
+      if (!g.held && Math.hypot(...g.D) < .25 && Math.hypot(...g.V) < 2) grabs.splice(i, 1);
     }
   }
 
   // pose: slow bob and sway, the orientation follows the pointer / sensor softly; the capture hook can hold neutral
   let time = 0, neutral = false, rot = rotation(0, 0), T = [0, 0, 0];
   function pose(dt) {
-    const k = 1 - Math.exp(-dt / .7);
+    const k = 1 - Math.exp(-dt / .9);
     ptr.lookX += (ptr.tx - ptr.lookX) * k; ptr.lookY += (ptr.ty - ptr.lookY) * k;
     if (neutral || still) { rot = rotation(0, 0); T = [0, 0, 0]; return; }
-    const yaw = ptr.lookX * .30 + Math.sin(time * .37) * .07;
-    const pitch = -ptr.lookY * .20 + Math.sin(time * .29 + 1.3) * .05;
+    const yaw = ptr.lookX * .32 + Math.sin(time * .31) * .11;
+    const pitch = -ptr.lookY * .22 + Math.sin(time * .23 + 1.3) * .08 - .07;
     rot = rotation(yaw, pitch);
-    T = [0, Math.sin(time * .55) * 7, 0];
+    T = [0, Math.sin(time * .5) * 7, 0];
   }
 
-  const dropBuf = new Float32Array(MAXD * 4), homeBuf = new Float32Array(MAXD * 4), segBuf = new Float32Array(MAXD * 4), segR = new Float32Array(MAXD);
+  const gBuf = new Float32Array((MAXG + 1) * 4), gbBuf = new Float32Array(MAXG + 1), gsBuf = new Float32Array((MAXG + 1) * 3);
   function render(mask = 0) {
-    const n = Math.min(MAXD, drops.length);
-    // css box that may contain metal: the projected slab plus every drop
+    const list = grabs.slice(0, MAXG);
+    if (Math.hypot(...hov.D) > .3 || Math.hypot(...hov.V) > 2) list.push(hov);
+    const n = list.length;
     const K = VB[0] / rect[2], cx = rect[0] + rect[2] / 2, cy = rect[1] + rect[3] / 2;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = 0;
     const grow = (p, r) => { const q = apply(rot, p); z0 = Math.max(z0, -(q[2] + T[2]) + r + 6); const sx = cx + (q[0] + T[0]) / K, sy = cy - (q[1] + T[1]) / K, rr = r / K;
       x0 = Math.min(x0, sx - rr); x1 = Math.max(x1, sx + rr); y0 = Math.min(y0, sy - rr); y1 = Math.max(y1, sy + rr); };
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) grow([sx * VB[0] / 2, sy * VB[1] / 2, sz * (HALF + ROUND)], 8);
+    const depth = (HALF + ROUND * DEEP + SWELL) * 1.1 + 14;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) grow([sx * VB[0] / 2, sy * VB[1] / 2, sz * depth], 80);   // wide: the faint light / contact around the body fades out inside
     for (let i = 0; i < n; i++) {
-      const d = drops[i], dist = Math.hypot(d.p[0] - d.h[0], d.p[1] - d.h[1], d.p[2] - d.h[2]);
-      grow(d.p, d.r + 4);
-      const a = apply(rot, d.h), q = apply(rot, d.p);
-      segBuf.set([cx + (a[0] + T[0]) / K, cy - (a[1] + T[1]) / K, cx + (q[0] + T[0]) / K, cy - (q[1] + T[1]) / K], i * 4);
-      segR[i] = (d.r * 1.7 + 6) / K;          // drop + neck + dent + the normal/AO probes
-      dropBuf.set([d.p[0], d.p[1], d.p[2], d.r], i * 4);
-      const strand = d.r * .45 * Math.max(0, 1 - dist / (d.r * 4.));   // the strand thins and snaps
-      homeBuf.set([d.h[0], d.h[1], d.h[2], strand], i * 4);
+      const g = list[i], c = [g.a[0] + g.D[0], g.a[1] + g.D[1]], len = Math.hypot(...g.D);
+      const bul = Math.min(46, len * .45);
+      grow([c[0], c[1], -(depth + bul)], SIG * .9);
+      const q = apply(rot, [c[0], c[1], 0]);
+      gsBuf.set([cx + (q[0] + T[0]) / K, cy - (q[1] + T[1]) / K, (SIG * 3.1 + 10) / K], i * 3);
+      gBuf.set([c[0], c[1], g.D[0], g.D[1]], i * 4);
+      gbBuf[i] = bul;
     }
     const dd = draw; gl.useProgram(dd.p);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
@@ -475,26 +508,25 @@ export async function start({ img, canvas, still = false, capture = false }) {
     gl.uniform1f(dd.u.uK, K); gl.uniform2f(dd.u.uUnits, field.units[0], field.units[1]);
     gl.uniformMatrix3fv(dd.u.uRot, false, rot); gl.uniform3f(dd.u.uT, T[0], T[1], T[2]);
     gl.uniform4f(dd.u.uBox, x0 - 2, y0 - 2, x1 + 2, y1 + 2); gl.uniform1f(dd.u.uZ0, z0);
-    gl.uniform4fv(dd.u.uDrop, dropBuf); gl.uniform4fv(dd.u.uHome, homeBuf); gl.uniform4fv(dd.u.uSeg, segBuf); gl.uniform1fv(dd.u.uSegR, segR); gl.uniform1i(dd.u.uN, n);
-    gl.uniform1f(dd.u.uGrainT, still ? 0 : Math.floor(time * 12) / 12); gl.uniform1f(dd.u.uTime, time); gl.uniform1f(dd.u.uWob, still ? 0 : 1); gl.uniform1f(dd.u.uMask, mask);
+    gl.uniform4fv(dd.u.uG, gBuf); gl.uniform1fv(dd.u.uGB, gbBuf); gl.uniform3fv(dd.u.uGS, gsBuf); gl.uniform1i(dd.u.uN, n);
+    gl.uniform1f(dd.u.uGrainT, still ? 0 : Math.floor(time * 12) / 12); gl.uniform1f(dd.u.uTime, time); gl.uniform1f(dd.u.uWave, still ? 0 : 13); gl.uniform1f(dd.u.uMask, mask);
     gl.uniform2f(dd.u.uLook, ptr.lookX, ptr.lookY);
     gl.uniform2f(dd.u.uPar, ptr.lookX, -ptr.lookY);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  // frame-rate adaptation: pixel ratio first (1.5 → 0.6)
-  let acc = 0, frames = 0, lastT = performance.now(), fpsSeen = null, held = false, good = 0;
+  // frame-rate adaptation: pixel ratio (1.5 → 0.6)
+  let acc = 0, frames = 0, lastT = performance.now(), fpsSeen = null, fixed = false, good = 0;
   function adapt(dt) {
     acc += dt; frames++;
     if (acc < 2) return;
     fpsSeen = frames / acc; acc = 0; frames = 0;
-    // lower only on a clear shortfall, come back after three good windows (the drops cost only while they fly)
-    if (held) return;
+    if (fixed) return;
     if (fpsSeen < 45 && quality > .6) { quality = Math.max(.6, quality - .2); good = 0; size(); }
     else if (fpsSeen > 57 && quality < base && ++good >= 3) { quality = Math.min(base, quality + .2); good = 0; size(); }
     else if (fpsSeen <= 57) good = 0;
   }
-  function tick(dt) { time += dt; stepDrops(dt); pose(dt); }
+  function tick(dt) { time += dt; stepGrabs(dt); pose(dt); }
 
   let resizeQueued = false;
   addEventListener('resize', () => {
@@ -506,22 +538,15 @@ export async function start({ img, canvas, still = false, capture = false }) {
   const api = {
     live: false, interactive, get quality() { return quality; }, get fps() { return fpsSeen; },
     // capture hook (?capture): deterministic frames for measurements
-    pointer(x, y, down = true, t) { if (!down) { last = null; ptr.has = false; ptr.tx = 0; ptr.ty = 0; return; } onMove({ clientX: x, clientY: y, timeStamp: t }); },
+    pointer(x, y, down = true, t) { if (!down) { release(); last = null; hov.at = null; ptr.tx = 0; ptr.ty = 0; return; } onMove({ clientX: x, clientY: y, timeStamp: t }); },
     advance(seconds, fpsStep = 60) { const n = Math.round(seconds * fpsStep); for (let i = 0; i < n; i++) tick(1 / fpsStep); render(); },
     frame(mask = 0) { render(mask); },
-    hold(q) { held = true; quality = q; size(); },   // measurements: a fixed pixel ratio, no adaptation
+    hold(q) { fixed = true; quality = q; size(); },   // measurements: a fixed pixel ratio, no adaptation
     neutral(on = true) { neutral = on; pose(0); },
     look(x, y) { ptr.tx = x; ptr.ty = y; ptr.lookX = x; ptr.lookY = y; },
     pose(yaw, pitch) { rot = rotation(yaw, pitch); T = [0, 0, 0]; },
     get time() { return time; },
-    drops() {                                  // a drop is "detached" when there is a visible gap to the body
-      return { active: drops.length, detached: drops.filter(d => {
-        const [sd, half] = field.sample(d.p[0] + VB[0] / 2, VB[1] / 2 - d.p[1]);
-        const tube = Math.min(ROUND, half * .86) + HALF;
-        const gap = Math.max(sd, Math.abs(d.p[2]) - tube) - d.r;
-        return gap > 3;
-      }).length };
-    },
+    grabs() { return { hover: +Math.hypot(...hov.D).toFixed(1), active: grabs.length, held: grabs.filter(g => g.held).length, maxPull: +Math.max(0, ...grabs.map(g => Math.hypot(...g.D))).toFixed(1) }; },
     rect: () => rect.slice(),
   };
   window.__liquid = api;

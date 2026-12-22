@@ -2,6 +2,8 @@
 
 Fabi: "Die Website muss der Tempel sein, der uns alle Säulen präsentiert und
 vereint." Goosebumps, closeness to sport, connection; *Create your own luck*.
+> **22.12.2026:** the site carries one line only, **Own Greatness.** "Original Grind" is retired (Fabi: "OG Sports, Own Greatness, fertig"). The paragraph below is the earlier direction, kept as history.
+
 The brand claim read as architecture: **Original Grind is the foundation,
 Own Greatness is the roof, the projects are the pillars between.**
 

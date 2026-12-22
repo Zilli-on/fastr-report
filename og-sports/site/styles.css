@@ -1,4 +1,5 @@
-/* OG SPORTS v9 — one stylesheet. v9 (Fabi 21.12.2026): one screen, the OG SPORTS mark very large as a floating
+/* OG SPORTS v10 — one stylesheet. v10 (Fabi 22.12.2026): the mark as a thick, slow mass, a bit smaller, one line
+   "Own Greatness.". v9 (Fabi 21.12.2026): one screen, the OG SPORTS mark very large as a floating
    mercury body in a dark universe (v8 was liquid chrome on gritty black). The <img> in the h1 is the real logo and the first paint;
    mercury.js draws the same mark at the same place on a fixed canvas and then hides the <img> visually (it stays in
    the DOM for screen readers). Without WebGL the SVG stays on a CSS universe. One quiet line, a small footer
@@ -26,7 +27,7 @@
   --gutter: clamp(20px, 4vw, 64px);
   --ease: cubic-bezier(.2, .7, .2, 1);
   /* the mark: as wide as the screen allows, never taller than the room above the footer (aspect 1156 / 313) */
-  --mark-w: min(90vw, calc((100svh - 200px) * 3.693), 1680px);
+  --mark-w: min(44vw, calc((100svh - 440px) * 3.693), 880px);   /* v10: a bit further back, more universe around */
 }
 
 /* 2 ─ Base */
@@ -138,7 +139,7 @@ html:not(.js) #imprint-dialog .close-button, html:not(.js) .footer-links { displ
 
 /* 7 ─ Responsive */
 @media (max-width: 767px) {
-  :root { --mark-w: min(96vw, calc((100svh - 220px) * 3.693)); }
+  :root { --mark-w: min(74vw, calc((100svh - 300px) * 3.693)); }
   .hero { min-height: calc(100svh - 96px); padding: 72px 2vw 4svh; gap: 26px; }
   .claim { font-size: 10px; letter-spacing: .26em; padding-left: .26em; }
   .footer { justify-content: center; text-align: center; }
