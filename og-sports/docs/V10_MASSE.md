@@ -114,6 +114,16 @@ offen, nach Wirkung:
    Mausstelle. Abhilfe wäre ein kleineres σ beim Ziehen und ein größeres beim Zuneigen.
 4. **Weiter hinten (6):** 44 vw; ein Prüfer wollte 35–40 %. Fabi sagte „ein bisschen“, deshalb bewusst nicht kleiner.
 
+## Live (22.12.)
+
+- Der Worker `og-sports-preview` läuft in Version `659283e8-156b-4384-ad8f-3901eefa27fc`.
+- Header: 200, `x-robots-tag: noindex, nofollow`, `mercury.js` als `text/javascript`.
+- `/`, `mercury.js`, `styles.css`, `script.js` und das SVG sind byte-gleich mit dem Repo (SHA-256).
+- Echter Mauszug im Headless-Chrome (CDP-Eingaben, ohne Mess-Haken), `docs/qa/v10/live/`:
+  - Zug bis 178 Einheiten, nach 4 s zurück auf 0,1
+  - 59,9 fps, Überlauf 0, keine Fehler, Titel und Claim „Own Greatness.“
+- Beim starken Zug wird die O/G-Lücke schmal (`live-drag.jpg`), sie schließt sich aber nicht.
+
 ## Rollback
 
 - Code: `git revert <v10-commit>` auf `feat/og-sports-web` stellt v9 (`2c6507b`) wieder her.
