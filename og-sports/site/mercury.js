@@ -99,7 +99,7 @@ uniform float uGB[${MAXG + 1}];              // grabs: how far the pulled mass b
 uniform vec3 uGS[${MAXG + 1}];               // grabs: centre on screen (css px) and reach in px, for the per-pixel choice
 uniform int uN;
 int gMask = 0;                           // the grabs near this pixel (bit i), chosen once per pixel
-uniform float uGrainT, uMask, uTime, uWave; uniform vec2 uLook, uPar;
+uniform float uGrainT, uMask, uTime, uWave, uBody; uniform vec2 uLook, uPar;
 const float PAD = ${PAD.toFixed(1)}, HALF = ${HALF.toFixed(1)}, ROUND = ${ROUND.toFixed(1)}, DEEP = ${DEEP.toFixed(2)}, SWELL = ${SWELL.toFixed(1)};
 const float INV2S2 = ${(1 / (2 * SIG * SIG)).toExponential(6)};
 ${NOISE}
@@ -188,7 +188,7 @@ void main() {
   vec2 pc = vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr;
   vec3 col = uMask > .5 ? vec3(0.) : sky(pc);
   float cover = 0.; vec3 metal = vec3(0.);
-  if (pc.x > uBox.x && pc.x < uBox.z && pc.y > uBox.y && pc.y < uBox.w) {
+  if (uBody > .5 && pc.x > uBox.x && pc.x < uBox.z && pc.y > uBox.y && pc.y < uBox.w) {   // v11: body off = the universe only
     for (int i = 0; i < ${MAXG + 1}; i++) {     // the grabs whose region reaches this pixel
       if (i >= uN) break;
       if (length(pc - uGS[i].xy) < uGS[i].z) gMask |= 1 << i;
@@ -330,7 +330,7 @@ function rotation(yaw, pitch) {
 }
 const apply = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
 
-export async function start({ img, canvas, still = false, capture = false }) {
+export async function start({ img, canvas, still = false, capture = false, body = true }) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: capture, powerPreference: 'high-performance' });
   if (!gl) throw new Error('no webgl2');
   const interactive = !still;
@@ -509,7 +509,7 @@ export async function start({ img, canvas, still = false, capture = false }) {
     gl.uniformMatrix3fv(dd.u.uRot, false, rot); gl.uniform3f(dd.u.uT, T[0], T[1], T[2]);
     gl.uniform4f(dd.u.uBox, x0 - 2, y0 - 2, x1 + 2, y1 + 2); gl.uniform1f(dd.u.uZ0, z0);
     gl.uniform4fv(dd.u.uG, gBuf); gl.uniform1fv(dd.u.uGB, gbBuf); gl.uniform3fv(dd.u.uGS, gsBuf); gl.uniform1i(dd.u.uN, n);
-    gl.uniform1f(dd.u.uGrainT, still ? 0 : Math.floor(time * 12) / 12); gl.uniform1f(dd.u.uTime, time); gl.uniform1f(dd.u.uWave, still ? 0 : 13); gl.uniform1f(dd.u.uMask, mask);
+    gl.uniform1f(dd.u.uGrainT, still ? 0 : Math.floor(time * 12) / 12); gl.uniform1f(dd.u.uTime, time); gl.uniform1f(dd.u.uWave, still ? 0 : 13); gl.uniform1f(dd.u.uMask, mask); gl.uniform1f(dd.u.uBody, body ? 1 : 0);
     gl.uniform2f(dd.u.uLook, ptr.lookX, ptr.lookY);
     gl.uniform2f(dd.u.uPar, ptr.lookX, -ptr.lookY);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

@@ -1,0 +1,98 @@
+[
+  {
+    "run": 1,
+    "lcpMs": 3796,
+    "lcpElement": "intro",
+    "lcpUrl": "http://127.0.0.1:4187/assets/v11/og-liquid-intro-sq.webm",
+    "state9s": {
+      "cls": "js motion film-on film-shown liquid-live film-warp",
+      "clips": [
+        {
+          "c": "intro",
+          "src": "og-liquid-intro-sq.webm",
+          "t": 5.54,
+          "paused": true,
+          "hidden": true
+        },
+        {
+          "c": "loop on",
+          "src": "og-liquid-loop-sq.webm",
+          "t": 3.64,
+          "paused": false,
+          "hidden": false
+        }
+      ],
+      "warp": {
+        "fps": 59.9,
+        "pull": 0
+      },
+      "overflow": 0,
+      "claim": "Own Greatness.",
+      "title": "OG SPORTS \u2014 Own Greatness."
+    }
+  },
+  {
+    "run": 2,
+    "lcpMs": 4016,
+    "lcpElement": "intro",
+    "lcpUrl": "http://127.0.0.1:4187/assets/v11/og-liquid-intro-sq.webm",
+    "state9s": {
+      "cls": "js motion film-on film-shown liquid-live film-warp",
+      "clips": [
+        {
+          "c": "intro",
+          "src": "og-liquid-intro-sq.webm",
+          "t": 5.54,
+          "paused": true,
+          "hidden": true
+        },
+        {
+          "c": "loop on",
+          "src": "og-liquid-loop-sq.webm",
+          "t": 2.44,
+          "paused": false,
+          "hidden": false
+        }
+      ],
+      "warp": {
+        "fps": 59.9,
+        "pull": 0
+      },
+      "overflow": 0,
+      "claim": "Own Greatness.",
+      "title": "OG SPORTS \u2014 Own Greatness."
+    }
+  },
+  {
+    "run": 3,
+    "lcpMs": 3736,
+    "lcpElement": "intro",
+    "lcpUrl": "http://127.0.0.1:4187/assets/v11/og-liquid-intro-sq.webm",
+    "state9s": {
+      "cls": "js motion film-on film-shown liquid-live film-warp",
+      "clips": [
+        {
+          "c": "intro",
+          "src": "og-liquid-intro-sq.webm",
+          "t": 5.54,
+          "paused": true,
+          "hidden": true
+        },
+        {
+          "c": "loop on",
+          "src": "og-liquid-loop-sq.webm",
+          "t": 2.28,
+          "paused": false,
+          "hidden": false
+        }
+      ],
+      "warp": {
+        "fps": 59.9,
+        "pull": 0
+      },
+      "overflow": 0,
+      "claim": "Own Greatness.",
+      "title": "OG SPORTS \u2014 Own Greatness."
+    }
+  }
+]

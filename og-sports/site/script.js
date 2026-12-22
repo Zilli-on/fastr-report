@@ -24,11 +24,58 @@
 
   /* v9 — the mercury logo (mercury.js, own WebGL 2 code). With reduced motion one still frame, no loop, no pointer;
      without WebGL 2 the SVG logo stays on the CSS universe. Loads after the page, so the SVG is the first paint. */
+  /* v11 — the liquid-logo film (own Blender/Cycles render): an intro that pours the mark in, then a seamless 4 s loop
+     of the standing mass, both in screen blend over the universe (black = transparent). Phones get a square cut.
+     Reduced motion: the last frame as a still. If autoplay is refused, the still; if nothing loads, the SVG. */
+  const film = document.querySelector('.film');
+  const cut = matchMedia('(max-width: 767px)').matches ? 'sq' : '1080';
+  const A = 'assets/v11/og-liquid-';
+  const filmOff = () => { root.classList.remove('film-on', 'film-shown'); root.classList.add('film-off'); };
+  function still() {
+    const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = `${A}still-${cut}.jpg`; film.append(im);
+    im.decode().then(() => root.classList.add('film-on', 'film-shown'), filmOff);
+  }
+  function clip(name, loop) {
+    const v = document.createElement('video');
+    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = loop; v.preload = 'auto'; v.disablePictureInPicture = true;
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.className = name;
+    for (const [ext, type] of [['webm', 'video/webm; codecs="vp9"'], ['mp4', 'video/mp4']]) {
+      const s = document.createElement('source'); s.src = `${A}${name}-${cut}.${ext}`; s.type = type; v.append(s);
+    }
+    film.append(v);
+    return v;
+  }
+  if (reduced.matches) still();
+  else {
+    root.classList.add('film-on');
+    const intro = clip('intro', false), loop = clip('loop', true);
+    loop.preload = 'none';   // the loop loads only once the intro plays, so it never competes with it on a slow line
+    // the standing mass can be pulled (film-warp.js, own WebGL). It is loaded while the intro plays; with it the loop is
+    // shown only through the warp canvas (the video element stays the texture), without it the loop plays as it is
+    let warp = null;
+    intro.addEventListener('playing', () => {
+      root.classList.add('film-shown'); loop.preload = 'auto'; loop.load();
+      warp = import('./film-warp.js').catch(error => { console.warn('OG SPORTS film warp unavailable, plain loop shown', error); return null; });
+    }, { once: true });
+    intro.addEventListener('ended', () => {
+      loop.play().then(async () => {
+        const m = await warp;
+        const on = m && m.start({ video: loop, film, mark: document.querySelector('.mark-img') });
+        if (on) root.classList.add('film-warp');
+        loop.classList.add('on');
+        requestAnimationFrame(() => requestAnimationFrame(() => { intro.hidden = true; }));   // the warp has drawn its first frame
+      }, () => {});
+    }, { once: true });
+    intro.addEventListener('error', filmOff, true);
+    intro.play().catch(() => { intro.remove(); loop.remove(); still(); });
+    setTimeout(() => { if (!root.classList.contains('film-shown')) { intro.remove(); loop.remove(); filmOff(); } }, 7000);   // stalled network: the SVG
+  }
+
   const webgl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
   if (webgl2) {
     const capture = /[?&]capture\b/.test(location.search);
     const boot = () => import('./mercury.js').then(m => m.start({
-      img: document.querySelector('.mark-img'), canvas: document.getElementById('liquid-canvas'), still: reduced.matches, capture
+      img: document.querySelector('.mark-img'), canvas: document.getElementById('liquid-canvas'), still: true, body: false, capture
     })).catch(error => {
       console.warn('OG SPORTS mercury logo unavailable, SVG shown', error);
       root.classList.remove('liquid-live');

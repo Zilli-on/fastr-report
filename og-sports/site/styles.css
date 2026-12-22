@@ -53,7 +53,8 @@ a { color: inherit; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 h1, h2, h3, p { margin: 0; }
 :focus-visible { outline: 2px solid var(--lavender-light); outline-offset: 4px; }
-main, .footer { position: relative; z-index: 1; }
+main { position: relative; }   /* v11: no stacking context, so the film can screen-blend with the universe canvas */
+.footer { position: relative; z-index: 1; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: 12px; top: -60px; z-index: 50; background: var(--paper); color: var(--night); padding: 10px 14px; }
 .skip:focus { top: 12px; }
@@ -61,7 +62,7 @@ main, .footer { position: relative; z-index: 1; }
 .form-note { text-transform: none; letter-spacing: .01em; font-weight: 400; font-size: 13px; }
 
 /* 3 ─ Stage + mark. The canvas covers the viewport behind everything; the hero only places the mark. */
-.stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.stage { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .stage canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .9s var(--ease); }
 .liquid-live .stage canvas { opacity: 1; }
 .hero {
@@ -69,7 +70,33 @@ main, .footer { position: relative; z-index: 1; }
   padding: 72px var(--gutter) 0; touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .mark-img { width: var(--mark-w); transition: opacity .9s var(--ease); }
-.liquid-live .mark-img { opacity: 0; }
+/* v11 — the film. Its box is placed so that the rendered mark lands exactly on the SVG's box:
+   --film-frac = mark width / frame width, --film-dy = mark centre below the frame centre (fraction of frame height). */
+.mark { position: relative; }
+.film {
+  --film-frac: 0.45; --film-dy: 0; --film-ar: 16 / 9;
+  position: absolute; left: 50%; top: 50%; width: calc(var(--mark-w) / var(--film-frac)); aspect-ratio: var(--film-ar);
+  transform: translate(-50%, calc(-50% - var(--film-dy) * 100%)); pointer-events: none;
+  mix-blend-mode: screen;   /* on the box itself: its transform makes it a group, so the group is what blends */
+  /* where the intro's camera swing reaches past the frame, the edge fades instead of cutting */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 9%, #000 91%, transparent);
+  -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 9%, #000 91%, transparent);
+  mask-composite: intersect;
+}
+.film > video, .film > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; }
+.film-shown .film > * { opacity: 1; }
+.film > video.loop:not(.on) { visibility: hidden; }
+.film > canvas.warp { position: absolute; inset: 0; width: 100%; height: 100%; }
+.film-warp .film > video.loop { opacity: 0; }   /* still playing: it is the warp's texture */
+.film-warp .hero { cursor: grab; }
+.hero { overflow-x: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  .mark-img { opacity: 0; animation: og-mark-show .6s 3.5s forwards; }   /* if the film never starts, the SVG comes back */
+  .film-on .mark-img { animation: none; }
+}
+.film-shown .mark-img { opacity: 0; }
+.film-off .mark-img { opacity: 1; animation: none; }
+@keyframes og-mark-show { to { opacity: 1; } }
 .claim {
   font-size: clamp(11px, .95vw, 14px); font-weight: 500; font-stretch: 112%; letter-spacing: .32em; text-transform: uppercase;
   color: var(--muted); text-align: center; padding-left: .32em;
@@ -140,6 +167,7 @@ html:not(.js) #imprint-dialog .close-button, html:not(.js) .footer-links { displ
 /* 7 ─ Responsive */
 @media (max-width: 767px) {
   :root { --mark-w: min(74vw, calc((100svh - 300px) * 3.693)); }
+  .film { --film-frac: 0.8; --film-ar: 1; }
   .hero { min-height: calc(100svh - 96px); padding: 72px 2vw 4svh; gap: 26px; }
   .claim { font-size: 10px; letter-spacing: .26em; padding-left: .26em; }
   .footer { justify-content: center; text-align: center; }

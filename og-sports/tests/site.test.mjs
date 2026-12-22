@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { startServer } from '../scripts/serve.mjs';
 
+// v11 (22.12.2026, docs/V11_LIQUID.md): the mark is a rendered liquid-logo film over the v10 universe.
 // v9 (21.12.2026, docs/V9_MERCURY.md): one screen, the OG SPORTS mark very large as a floating mercury body
 // (mercury.js, own WebGL 2 raymarching) in a dark universe; a quiet claim and a small footer (contact draft, legal
 // notice). These tests pin the structure, the logo origin, the fallbacks and the honesty rules. v7/v8 files
@@ -38,7 +39,7 @@ test('the canvas is decoration only and the effect loads on demand', () => {
   assert.match(html, /<div aria-hidden="true" class="stage"><canvas id="liquid-canvas"><\/canvas><\/div>/);
   assert.doesNotMatch(main, /<canvas/);
   assert.match(js, /import\('\.\/mercury\.js'\)/);
-  assert.match(js, /still: reduced\.matches/, 'reduced motion gets one still frame');
+  assert.match(js, /still: true, body: false/, 'v11: mercury.js draws only the still universe; the film draws the mark');
   assert.match(js, /getContext\('webgl2'\)/, 'without WebGL 2 the SVG stays');
   assert.match(liquid, /img\.currentSrc \|\| img\.src/, 'the mercury mark is built from the same SVG, never redrawn');
   assert.match(liquid, /neutral\(on = true\)/, 'the capture hook can hold the neutral, frontal pose (silhouette = SVG)');
@@ -73,6 +74,22 @@ test('the contact flow is labelled as a local draft and sends nothing', () => {
 test('browser JavaScript is syntactically valid', () => {
   assert.doesNotThrow(() => new Script(js));
   assert.doesNotThrow(() => new Script(liquid.replace(/^export /m, ''), { filename: 'mercury.js' }));
+});
+
+test('v11: the liquid-logo film is muted, inline, has a still for reduced motion, and the phone cut stays under 3 MB', async () => {
+  assert.match(html, /<span aria-hidden="true" class="film"><\/span><\/h1>/);
+  assert.match(js, /v\.muted = true/); assert.match(js, /playsinline/);
+  assert.match(js, /if \(reduced\.matches\) still\(\)/, 'reduced motion: one still image, no video');
+  assert.match(css, /mix-blend-mode: screen/);
+  let phone = 0;
+  for (const cut of ['1080', 'sq']) {
+    for (const name of ['intro', 'loop']) for (const ext of ['webm', 'mp4']) {
+      const bytes = await readFile(new URL(`site/assets/v11/og-liquid-${name}-${cut}.${ext}`, root));
+      if (cut === 'sq' && ext === 'webm') phone += bytes.length;
+    }
+    await access(new URL(`site/assets/v11/og-liquid-still-${cut}.jpg`, root));
+  }
+  assert.ok(phone < 3e6, `phone film ${phone} bytes`);
 });
 
 test('all local artwork referenced by the source exists', async () => {
