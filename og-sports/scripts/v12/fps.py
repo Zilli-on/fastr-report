@@ -10,5 +10,5 @@ with sync_playwright() as p:
      const T=[];let l=performance.now();const t0=l;await new Promise(r=>{(function f(n){T.push(n-l);l=n;const k=(n-t0)/1000;
      dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',clientX:720+Math.sin(k*2.1)*560,clientY:450+Math.cos(k*1.7)*300}));
      if(window.__scroll)scrollTo({top:(document.documentElement.scrollHeight-innerHeight)*(.5-.5*Math.cos(k/20*6.283)),behavior:'instant'});
-     k<20?requestAnimationFrame(f):r()})(l)});const d=T.slice(3).sort((a,b)=>a-b),m=d.reduce((a,b)=>a+b)/d.length;
-     return{gpu:gl.getParameter(e.UNMASKED_RENDERER_WEBGL),fps:+(1000/m).toFixed(1),p5:+(1000/d[d.length*.95|0]).toFixed(1),worstMs:+d.at(-1).toFixed(1),quality:__lava.quality,n:__lava.n}}""".replace("window.__scroll","true" if 'scroll' in sys.argv else "false")))); b.close()
+     k<20?requestAnimationFrame(f):r()})(l)});const wi=T.indexOf(Math.max(...T.slice(3)));const d=T.slice(3).sort((a,b)=>a-b),m=d.reduce((a,b)=>a+b)/d.length;
+     return{gpu:gl.getParameter(e.UNMASKED_RENDERER_WEBGL),fps:+(1000/m).toFixed(1),p5:+(1000/d[d.length*.95|0]).toFixed(1),worstMs:+d.at(-1).toFixed(1),worstAtS:+(T.slice(0,wi).reduce((a,b)=>a+b,0)/1000).toFixed(1),over50ms:d.filter(x=>x>50).length,quality:__lava.quality,n:__lava.n}}""".replace("window.__scroll","true" if 'scroll' in sys.argv else "false")))); b.close()

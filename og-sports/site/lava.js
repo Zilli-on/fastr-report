@@ -13,7 +13,7 @@ in vec2 a; in vec4 p; in vec4 q; uniform vec2 res; uniform float R; out vec2 c; 
 void main(){
   c = a; d = q.xyz;
   vec2 dir = q.yz; float sp = length(dir); dir = sp > 1. ? dir / sp : vec2(1., 0.);
-  float st = 1. + min(sp / 900., .7);                       /* fast matter draws out along its way */
+  float st = 1. + min(sp / 1200., .35);                       /* fast matter draws out along its way */
   vec2 o = a * p.z * R; o = dir * dot(o, dir) * st + vec2(-dir.y, dir.x) * dot(o, vec2(-dir.y, dir.x)) / sqrt(st);
   vec2 x = (p.xy + o) / res * 2. - 1.; gl_Position = vec4(x.x, -x.y, 0., 1.);
 }`;
@@ -62,7 +62,7 @@ void main(){
 
 const SHADE_F = `#version 300 es
 precision highp float; in vec2 u; out vec4 o;
-uniform sampler2D S, B, N; uniform vec2 res, eye; uniform float t, px, dpr, mask, white; uniform vec4 box, words[6]; uniform vec3 pDeep, pMid, pHot; vec3 cDeep, cMid, cHot;
+uniform sampler2D S, B, N; uniform vec2 res, eye; uniform float t, px, dpr, mask, white; uniform vec4 box, words[6]; uniform vec3 hand; uniform vec3 pDeep, pMid, pHot; vec3 cDeep, cMid, cHot;
 float field(sampler2D T, vec2 p){                             /* B-spline: no lattice in the reflections */
   vec2 sz = vec2(textureSize(T, 0)), x = p * sz - .5, f = fract(x); x = floor(x);
   vec2 f2 = f * f, f3 = f2 * f, w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3;
@@ -133,12 +133,12 @@ void main(){
     float core = smoothstep(.42, 1.10, heat + dome * .24 - (n1.r - .5) * 2.0);
     float wire = smoothstep(.74, 1.02, n1.g + (n2.g - .5) * .30 + (heat - .5) * .30);          /* thin, white-hot */
     /* cool matter leans to indigo, warm matter to rose: two colours that keep mixing inside the lavender (FASTR: green to yellow) */
-    float warm = clamp(heat * .95 + (n1.r - .5) * 2.4 - .12 - .30 * nb.y, 0., 1.); vec3 lean = cMid.g > cMid.b ? mix(vec3(.50, .86, 1.), vec3(1.25, 1.02, 1.), warm) : mix(vec3(.42, .82, 1.12), vec3(1.55, 1.0, .96), warm);
+    float warm = clamp(heat * .95 + (n1.r - .5) * 2.4 - .12 - .30 * nb.y, 0., 1.); vec3 lean = cMid.g > cMid.b ? mix(vec3(.50, .86, 1.), vec3(1.25, 1.02, 1.), warm) : mix(vec3(.30, .78, 1.16), vec3(1.80, 1.0, .92), warm);
     cMid *= mix(lean, vec3(1.), wh);
     float glow = core * core * .40 * (.25 + 1.5 * n1.g) + vein * (.20 + heat * 1.05) * (.45 + .8 * n2.g) + wire * (.40 + heat * 1.4);
     glow *= .30 + .70 * nv;                                    /* deep inside, darker at the flank */
-    vec3 em = mix(cDeep, cMid, smoothstep(0., .62, glow)); em = mix(em, cHot, smoothstep(.62, 1.75, glow));
-    em *= glow * 1.35;
+    vec3 em = mix(cDeep, cMid, smoothstep(0., .62, glow)); em = mix(em, cHot, smoothstep(.70, 2.1, glow));
+    em *= min(glow, 1.5) * 1.30;
     float under = clamp(-nb.y * .85 + .22 + (n1.r - .5) * .9, 0., 1.);                          /* lit from the lamp's foot: each body glows from below */
     em += (cMid * 1.05 + cHot * under * under * .16) * under * under * (.30 + heat * .85) * (.55 + .9 * n1.g) * (1. - wh);
 
@@ -150,6 +150,9 @@ void main(){
     float side = smoothstep(-.25, .95, dot(normalize(nb.xy + 1e-4), normalize(vec2(.62, -.78)) ));   /* only where the lamp stands: no even seam */
     lit += cMid * pow(1. - nv, 2.2) * side * (.10 + heat * heat * 1.1) * (1. - wh * .8);
 
+    /* the hand carries a light: matter next to it lights up on the side that faces it */
+    vec2 hv = (hand.xy - cp) * vec2(1., -1.); float hd = length(hv), hl = hand.z * exp(-hd * hd / 26000.);
+    em += (cMid * 1.5 + cHot * .35) * hl * (.22 + .9 * pow(clamp(dot(nb, normalize(vec3(hv, 70.))), 0., 1.), 3.)) * (.45 + 1.1 * n1.g) * (1. - wh * .7);
     vec3 rc = reflect(-vw, nb), rm = reflect(-vw, nm);
     vec3 film = .5 + .5 * cos(6.2832 * (nv * 1.15 + n1.r * .55 + vec3(.0, .12, .55)));                 /* an oil-thin film, kept inside the palette */
     vec3 tint = mix(vec3(1.), mix(cMid * 1.5, cHot, film.x) + .25, (.75 * (1. - wh)));
@@ -161,6 +164,7 @@ void main(){
     c += c * grit * .10;
     col = mix(col, c, cov);
   }
+  { vec2 hv = hand.xy - cp; col += pMid * .05 * hand.z * exp(-dot(hv, hv) / 30000.) * (1. - cov); }
   col += grit * .014;
   col = col * (1. + col * .10) / (1. + col * .72);             /* soft shoulder: highlights stay wet, not clipped */
   col = max(col, 0.);
@@ -259,8 +263,8 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
 
   /* ── matter ── */
   const MAX = 3200, x = new Float32Array(MAX), y = new Float32Array(MAX), px = new Float32Array(MAX), py = new Float32Array(MAX), vx = new Float32Array(MAX), vy = new Float32Array(MAX);
-  const heat = new Float32Array(MAX), own = new Uint8Array(MAX), rho = new Float32Array(MAX), near = new Float32Array(MAX), seat = new Int16Array(MAX), ripe = new Float32Array(MAX);
-  const BODIES = 14, share = [.135, .115, .100, .090, .085, .075, .070, .065, .060, .055, .050, .040, .033, .027];
+  const heat = new Float32Array(MAX), own = new Uint8Array(MAX), rho = new Float32Array(MAX), near = new Float32Array(MAX), seat = new Int16Array(MAX), ripe = new Float32Array(MAX), numb = new Float32Array(MAX);
+  const BODIES = 14, share = [.180, .150, .092, .082, .075, .068, .062, .056, .052, .048, .044, .036, .030, .025];
   const bx = new Float32Array(BODIES), by = new Float32Array(BODIES), bvx = new Float32Array(BODIES), bvy = new Float32Array(BODIES), br = new Float32Array(BODIES), bseed = share.map((_, i) => i * 1.37 + .4);
   let hr = 1, seatXY = null, seated = 0;
   function measure() {   // the mass fills a fixed part of the screen, so a phone gets the same lamp
@@ -271,7 +275,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
   let time = 40, logo = 0, logoWant = 0, logoBox = [0, 0, 1, 1], pal = PAL.og.map(c => [...c]), scene = { from: 'lamp', to: 'lamp', k: 0 }, slosh = 0;
   const ptr = { x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, vx: 0, vy: 0, on: 0, fresh: false }, taps = [], eye = [0, 0];
 
-  const meeting = i => smooth((Math.sin(time * .16 + (i >> 1) * 2.1) + .2 * Math.sin(time * .37 + i)) * 2.0 - 1.05);
+  const meeting = i => i < 2 ? 1 : smooth((Math.sin(time * .16 + (i >> 1) * 2.1) + .2 * Math.sin(time * .37 + i)) * 2.0 - 1.05);
   /* where body i wants to be, per scene. Every part of the page has its own way of moving */
   function home(kind, i, o) {
     const sd = bseed[i], t = time, land = W > H, m = Math.min(W, H);
@@ -297,6 +301,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
     const j = i ^ 1, meet = meeting(i);
     const at = (n) => { const q = bseed[n], col = ((n * 7 + 2) % BODIES + .5) / BODIES;
       const X = W * mix(.05, .95, col) + wob(t * .08, q) * W * .12; let floor = H; for (let k = 0; k < rects.length; k += 4) if (rects[k + 1] > H * .5 && X > rects[k] - 60 && X < rects[k + 2] + 60) floor = Math.min(floor, rects[k + 1] + 10);   /* words at the bottom are the lamp's floor */
+      if (n < 2) return [W * (.5 + (n ? .055 : -.055) * Math.cos(t * .11)) + wob(t * .09, 1) * W * .07, floor * (.47 + .13 * wob(t * .13, 2 + n * .12))];   /* the two big ones melt into one heavy mass in the middle, the rest leaves it and comes back */
       return [X, floor * (.52 + .47 * wob(t * (.125 + .035 * (n % 3)), q * 2.3))]; };
     const A = at(i), Bq = meet ? at(j) : A; o[0] = mix(A[0], (A[0] + Bq[0]) / 2, meet); o[1] = mix(A[1], (A[1] + Bq[1]) / 2, meet);
   }
@@ -343,7 +348,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
       const f = 1 - Math.exp(-DT * mix(1.5, 5, racing)), sp = Math.hypot(dx, dy) * 1.5 + 1e-6, lim = Math.min(1, Math.max(W, H) * .75 / sp);
       bvx[i] = dx * f / DT * lim; bvy[i] = dy * f / DT * lim; bx[i] += bvx[i] * DT; by[i] += bvy[i] * DT;
     }
-    const logoOn = logoWant && seatXY, rp = Math.min(W, H) * (phone ? .13 : .092), pdx = ptr.x - ptr.lx, pdy = ptr.y - ptr.ly, pl2 = pdx * pdx + pdy * pdy + 1e-6;
+    const logoOn = logoWant && seatXY, rp = Math.min(W, H) * (phone ? .13 : .106), pdx = ptr.x - ptr.lx, pdy = ptr.y - ptr.ly, pl2 = pdx * pdx + pdy * pdy + 1e-6;
     ptr.vx = mix(ptr.vx, pdx / DT, .5); ptr.vy = mix(ptr.vy, pdy / DT, .5); const psp = Math.hypot(ptr.vx, ptr.vy), drive = ptr.on * (.30 + .70 * smooth(psp / 500));
     const goop = 1 - Math.exp(-DT * 3.8), cool = 1 - Math.exp(-DT * .75);
     for (let i = 0; i < N; i++) {
@@ -352,11 +357,12 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
         const q = seat[i] * 2, gx = logoBox[0] + seatXY[q] * logoBox[2] - x[i], gy = logoBox[1] + seatXY[q + 1] * logoBox[3] - y[i];
         ripe[i] = Math.min(1, ripe[i] + DT * .8); const r = 4.2 * ripe[i], lim = Math.min(1, 1100 / (Math.hypot(gx, gy) * r + 1)); tx = gx * r * lim; ty = gy * r * lim; k = 1 - Math.exp(-DT * 7);
       } else {
-        ripe[i] = Math.max(-.4, Math.min(ripe[i], 0) + 0);
+        numb[i] *= .993; ripe[i] = Math.max(-.4, Math.min(ripe[i], 0) + 0);
         let dx = bx[b] - x[i]; const dy = by[b] - y[i];
         if (racing > .98) { if (dx > wrapL / 2) { x[i] += wrapL; dx -= wrapL; } else if (dx < -wrapL / 2) { x[i] -= wrapL; dx += wrapL; } }
         const d = Math.hypot(dx, dy) + 1e-3, over = Math.max(0, d - br[b] * .80), pull = Math.min(over * 1.9, 560) + Math.min(d, br[b]) * .10;
         tx = bvx[b] + dx / d * pull; ty = bvy[b] + dy / d * pull;
+        k *= 1 - .95 * numb[i];   /* matter that was just pushed aside is slow to come back: the path stays open for a moment */
       }
       ty += slosh;
       for (let r = 0; r < rects.length; r += 4) {   // words are solid: the mass flows around them
@@ -367,18 +373,18 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
         if (oy > ox - 12 && (tt > bb ? by[b] > rects[r + 3] : by[b] < rects[r + 1])) tx += (x[i] * 2 > rects[r] + rects[r + 2] ? 1 : -1) * 420;   /* its place is on the other side: go round */
         k = Math.max(k, .16);
       }
-      let hot = .50 + .36 * Math.sin(time * .19 + bseed[b] * 5) + .34 * (y[i] / H - .5);
+      let hot = (b < 2 ? .72 : .50) + .36 * Math.sin(time * .19 + bseed[b] * 5) + .34 * (y[i] / H - .5);
       if (drive > .02) {                              // glide through: it parts, drags along, tears open and shows its heat
         const u = clamp(((x[i] - ptr.lx) * pdx + (y[i] - ptr.ly) * pdy) / pl2, 0, 1), cx = x[i] - ptr.lx - pdx * u, cy = y[i] - ptr.ly - pdy * u, d = Math.hypot(cx, cy);
         if (d < rp * 1.5) {
           const f = smooth(1.5 - d / rp) , e = f * drive, nx = cx / (d + .01), ny = cy / (d + .01), out = Math.max(0, rp - d) * 15 * drive + e * Math.min(psp, 1600) * .16;
-          tx = mix(tx, ptr.vx * .42 + nx * out, e); ty = mix(ty, ptr.vy * .42 + ny * out, e); k = Math.max(k, e * .55); heat[i] = Math.min(1.25, heat[i] + e * Math.min(psp, 1800) * DT * .0032);
+          tx = mix(tx, ptr.vx * .22 + nx * out, e); ty = mix(ty, ptr.vy * .22 + ny * out, e); k = Math.max(k, e * .55); numb[i] = Math.max(numb[i], smooth(e * 1.6)); heat[i] = Math.min(1.25, heat[i] + e * Math.min(psp, 1800) * DT * .0032);
         }
       }
       for (const w of taps) {                         // a tap: a hot shock ring that bursts the body into drops
         const cx = x[i] - w.x, cy = y[i] - w.y, d = Math.hypot(cx, cy) + 1, front = w.a * w.v, g = Math.exp(-(((d - front) / (w.r * .42)) ** 2)) * w.f;
-        heat[i] = Math.min(1.3, heat[i] + Math.exp(-(((d - w.a * 1300) / 90) ** 2)) * DT * 11);      // and a wave of light runs on through every body
-        if (g > .02) { const j = 1 + .55 * Math.sin(i * 12.9898); tx += cx / d * g * 900 * j; ty += cy / d * g * 900 * j; k = Math.max(k, g * .4); heat[i] = Math.min(1.35, heat[i] + g * DT * 5.5); }
+        heat[i] = Math.min(1.3, heat[i] + Math.exp(-(((d - w.a * 1300) / 90) ** 2)) * DT * 6);      // and a wave of light runs on through every body
+        if (g > .02) { const j = 1 + .55 * Math.sin(i * 12.9898); tx += cx / d * g * 900 * j; ty += cy / d * g * 900 * j; k = Math.max(k, g * .4); heat[i] = Math.min(1.1, heat[i] + g * DT * 4); }
       }
       vx[i] += (tx - vx[i]) * k; vy[i] += (ty - vy[i]) * k; heat[i] += (hot - heat[i]) * cool;
     }
@@ -413,7 +419,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
       const q = pq[k]; if (q <= 0) continue; const i = pi[k], j = pj[k]; let dx = x[j] - x[i], dy = y[j] - y[i]; const d = Math.sqrt(dx * dx + dy * dy) + 1e-4;
       const still = logo > .5 && seat[i] >= 0 && seat[j] >= 0 ? .15 : 1;
       const alien = loose && apart[own[i] * BODIES + own[j]];
-      const m = clamp((K * (rho[i] + rho[j] - 2 * RHO0) * q + KN * (near[i] + near[j]) * q * q) * .5, alien ? 0 : -hr * .015, hr * .12) * still / d; dx *= m; dy *= m;
+      const m = clamp((K * (rho[i] + rho[j] - 2 * RHO0) * q + KN * (near[i] + near[j]) * q * q) * .5, alien ? 0 : -hr * .021, hr * .12) * still / d; dx *= m; dy *= m;
       x[i] -= dx; y[i] -= dy; x[j] += dx; y[j] += dy;
     }
     for (let i = 0; i < N; i++) { const a = (x[i] - px[i]) / DT, b = (y[i] - py[i]) / DT; vx[i] = mix(vx[i], clamp(a, -2600, 2600), .55); vy[i] = mix(vy[i], clamp(b, -2600, 2600), .55); }
@@ -427,7 +433,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
     for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) pal[a][c] += (want[a][c] - pal[a][c]) * pk;
     const ww = logoOn ? smooth(here * 1.3 - .2) : 0; whiteness += (ww - whiteness) * (1 - Math.exp(-DT * (ww > whiteness ? 2.6 : 5.5)));
   }
-  let hold = false, bare = false, whiteness = 0, held = false; const rects = [], words = new Float32Array(24);
+  let hold = false, bare = false, whiteness = 0, held = false; const lamp = [0, 0, 0], rects = [], words = new Float32Array(24);
 
   function build() {
     N = phone ? 1150 : 2400; measure();
@@ -467,7 +473,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
     for (let i = 3; i >= 0; i--) { into(ups[i]); bind(P.up, 'T', src.tex, 0); bind(P.up, 'S', downs[i].tex, 1); gl.uniform2f(P.up.u('w'), ...wt[i]); draw(); src = ups[i]; }
     into(null); const p = P.shade; gl.useProgram(p.p); bind(p, 'S', surfT.tex, 0); bind(p, 'B', ups[0].tex, 1); bind(p, 'N', noise.tex, 2);
     gl.uniform2f(p.u('res'), W, H); gl.uniform2f(p.u('eye'), eye[0], eye[1]); gl.uniform1f(p.u('t'), time % 1000); gl.uniform1f(p.u('px'), scale); gl.uniform1f(p.u('dpr'), dpr);
-    gl.uniform1f(p.u('mask'), mask); gl.uniform1f(p.u('white'), whiteness); gl.uniform4f(p.u('box'), ...logoBox); words.fill(-999); words.set(rects.slice(0, 24)); gl.uniform4fv(p.u('words'), words); gl.uniform3f(p.u('pDeep'), ...pal[0]); gl.uniform3f(p.u('pMid'), ...pal[1]); gl.uniform3f(p.u('pHot'), ...pal[2]); draw();
+    gl.uniform1f(p.u('mask'), mask); gl.uniform1f(p.u('white'), whiteness); lamp[2] += ((ptr.on ? 1 : 0) - lamp[2]) * .08; if (ptr.on) { lamp[0] = ptr.x; lamp[1] = ptr.y; } gl.uniform3f(p.u('hand'), ...lamp); gl.uniform4f(p.u('box'), ...logoBox); words.fill(-999); words.set(rects.slice(0, 24)); gl.uniform4fv(p.u('words'), words); gl.uniform3f(p.u('pDeep'), ...pal[0]); gl.uniform3f(p.u('pMid'), ...pal[1]); gl.uniform3f(p.u('pHot'), ...pal[2]); draw();
   }
 
   /* ── page: which scene is on screen, where the words and the mark are ── */
@@ -484,9 +490,11 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
     if (target.kind === 'mark' && opening <= 0 && !bare) { if (stood >= 0) { stood = logo > .9 ? stood + DT : Math.max(0, stood - DT); if (stood > 9) stood = -6.5; } else { stood = Math.min(0, stood + DT); m = null; if (scene.k > .5 || !next) scene.to = 'lamp'; if (!next) scene.from = 'lamp'; } } else stood = 0;
     logoWant = !!(m && (opening > 0 || target.kind === 'mark') && m.bottom > 0 && m.top < H * .82);
     if (m && logoWant) logoBox = [m.left, m.top, m.width, m.width * markAspect];
-    rects.length = 0; let group = null;                          // the words of one block are one obstacle: nothing gets stuck between two lines
+    rects.length = 0; let group = null; const edge = q => { if (rects[q] < 90) rects[q] = -400; if (W - rects[q + 2] < 90) rects[q + 2] = W + 400; if (H - rects[q + 3] < 90) rects[q + 3] = H + 400; };   // no slivers squeezed between words and screen edge
+                             // the words of one block are one obstacle: nothing gets stuck between two lines
     for (const e of solids) { const r = e.getBoundingClientRect(); if (r.bottom < -40 || r.top > H + 40 || !r.width) continue; const g = e.closest('.copy'), n = rects.length - 4;
       if (g && g === group) { rects[n] = Math.min(rects[n], r.left); rects[n + 1] = Math.min(rects[n + 1], r.top); rects[n + 2] = Math.max(rects[n + 2], r.right); rects[n + 3] = Math.max(rects[n + 3], r.bottom); } else rects.push(r.left, r.top, r.right, r.bottom); group = g; }
+    for (let q = 0; q < rects.length; q += 4) edge(q);
     slosh = clamp(slosh - (scrollY - lastScroll) * (phone ? 2.2 : 3.2), -900, 900); lastScroll = scrollY;
     return cur;
   }
