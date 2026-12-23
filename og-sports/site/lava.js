@@ -132,6 +132,9 @@ void main(){
     float heat = s.g, dome = blur.r, vein = smoothstep(.50, .95, n1.g + (heat - .5) * .55 + (n2.g - .5) * .28);
     float core = smoothstep(.42, 1.10, heat + dome * .24 - (n1.r - .5) * 2.0);
     float wire = smoothstep(.74, 1.02, n1.g + (n2.g - .5) * .30 + (heat - .5) * .30);          /* thin, white-hot */
+    /* cool matter leans to indigo, warm matter to rose: two colours that keep mixing inside the lavender (FASTR: green to yellow) */
+    float warm = clamp(heat * .95 + (n1.r - .5) * 2.4 - .12 - .30 * nb.y, 0., 1.); vec3 lean = cMid.g > cMid.b ? mix(vec3(.50, .86, 1.), vec3(1.25, 1.02, 1.), warm) : mix(vec3(.42, .82, 1.12), vec3(1.55, 1.0, .96), warm);
+    cMid *= mix(lean, vec3(1.), wh);
     float glow = core * core * .40 * (.25 + 1.5 * n1.g) + vein * (.20 + heat * 1.05) * (.45 + .8 * n2.g) + wire * (.40 + heat * 1.4);
     glow *= .30 + .70 * nv;                                    /* deep inside, darker at the flank */
     vec3 em = mix(cDeep, cMid, smoothstep(0., .62, glow)); em = mix(em, cHot, smoothstep(.62, 1.75, glow));
@@ -261,7 +264,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
   const bx = new Float32Array(BODIES), by = new Float32Array(BODIES), bvx = new Float32Array(BODIES), bvy = new Float32Array(BODIES), br = new Float32Array(BODIES), bseed = share.map((_, i) => i * 1.37 + .4);
   let hr = 1, seatXY = null, seated = 0;
   function measure() {   // the mass fills a fixed part of the screen, so a phone gets the same lamp
-    s = Math.sqrt(W * H * (W > H ? .235 : .22) / N); hr = s * 2.25; R = s * 4.05;
+    s = Math.sqrt(W * H * (W > H ? .20 : .19) / N); hr = s * 2.25; R = s * 4.05;
     share.forEach((f, i) => { br[i] = s * Math.sqrt(f * N / Math.PI) * .94; });
   }
 
@@ -293,12 +296,13 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
     /* lamp: rise, turn, sink; pairs meet for a while and part again */
     const j = i ^ 1, meet = meeting(i);
     const at = (n) => { const q = bseed[n], col = ((n * 7 + 2) % BODIES + .5) / BODIES;
-      return [W * mix(.03, .97, col) + wob(t * .08, q) * W * .12, H * (.5 + .52 * wob(t * (.125 + .035 * (n % 3)), q * 2.3))]; };
+      const X = W * mix(.05, .95, col) + wob(t * .08, q) * W * .12; let floor = H; for (let k = 0; k < rects.length; k += 4) if (rects[k + 1] > H * .5 && X > rects[k] - 60 && X < rects[k + 2] + 60) floor = Math.min(floor, rects[k + 1] + 10);   /* words at the bottom are the lamp's floor */
+      return [X, floor * (.52 + .47 * wob(t * (.125 + .035 * (n % 3)), q * 2.3))]; };
     const A = at(i), Bq = meet ? at(j) : A; o[0] = mix(A[0], (A[0] + Bq[0]) / 2, meet); o[1] = mix(A[1], (A[1] + Bq[1]) / 2, meet);
   }
   const REST = [[.10, .17], [.86, .12], [.95, .70], [.05, .66], [.95, 1.0]];
   const DT = 1 / 60, run = new Float32Array(BODIES).map((_, i) => i * 397.3);
-  const hA = [0, 0], hB = [0, 0], sx = new Float32Array(BODIES), sy = new Float32Array(BODIES);
+  const apart = new Uint8Array(BODIES * BODIES), hA = [0, 0], hB = [0, 0], sx = new Float32Array(BODIES), sy = new Float32Array(BODIES);
 
   /* neighbour grid + pair list */
   let cells = new Int32Array(1), order = new Int32Array(MAX), cellOf = new Int32Array(MAX), pi = new Int32Array(90000), pj = new Int32Array(90000), pq = new Float32Array(90000), pn = 0;
@@ -341,7 +345,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
     }
     const logoOn = logoWant && seatXY, rp = Math.min(W, H) * (phone ? .13 : .092), pdx = ptr.x - ptr.lx, pdy = ptr.y - ptr.ly, pl2 = pdx * pdx + pdy * pdy + 1e-6;
     ptr.vx = mix(ptr.vx, pdx / DT, .5); ptr.vy = mix(ptr.vy, pdy / DT, .5); const psp = Math.hypot(ptr.vx, ptr.vy), drive = ptr.on * (.30 + .70 * smooth(psp / 500));
-    const goop = 1 - Math.exp(-DT * 3.4), cool = 1 - Math.exp(-DT * .75);
+    const goop = 1 - Math.exp(-DT * 3.8), cool = 1 - Math.exp(-DT * .75);
     for (let i = 0; i < N; i++) {
       const b = own[i]; let tx, ty, k = goop;
       if (logoOn && seat[i] >= 0) {              // on its way into the mark, each at its own moment
@@ -351,7 +355,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
         ripe[i] = Math.max(-.4, Math.min(ripe[i], 0) + 0);
         let dx = bx[b] - x[i]; const dy = by[b] - y[i];
         if (racing > .98) { if (dx > wrapL / 2) { x[i] += wrapL; dx -= wrapL; } else if (dx < -wrapL / 2) { x[i] -= wrapL; dx += wrapL; } }
-        const d = Math.hypot(dx, dy) + 1e-3, over = Math.max(0, d - br[b] * .80), pull = Math.min(over * 1.35, 420) + Math.min(d, br[b]) * .10;
+        const d = Math.hypot(dx, dy) + 1e-3, over = Math.max(0, d - br[b] * .80), pull = Math.min(over * 1.9, 560) + Math.min(d, br[b]) * .10;
         tx = bvx[b] + dx / d * pull; ty = bvy[b] + dy / d * pull;
       }
       ty += slosh;
@@ -373,6 +377,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
       }
       for (const w of taps) {                         // a tap: a hot shock ring that bursts the body into drops
         const cx = x[i] - w.x, cy = y[i] - w.y, d = Math.hypot(cx, cy) + 1, front = w.a * w.v, g = Math.exp(-(((d - front) / (w.r * .42)) ** 2)) * w.f;
+        heat[i] = Math.min(1.3, heat[i] + Math.exp(-(((d - w.a * 1300) / 90) ** 2)) * DT * 11);      // and a wave of light runs on through every body
         if (g > .02) { const j = 1 + .55 * Math.sin(i * 12.9898); tx += cx / d * g * 900 * j; ty += cy / d * g * 900 * j; k = Math.max(k, g * .4); heat[i] = Math.min(1.35, heat[i] + g * DT * 5.5); }
       }
       vx[i] += (tx - vx[i]) * k; vy[i] += (ty - vy[i]) * k; heat[i] += (hot - heat[i]) * cool;
@@ -381,7 +386,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
 
     /* matter changes hands instead of fighting its way through a crowd: two grains swap bodies if both get closer. This is
        what lets a mass part cleanly into new bodies wherever it happens to be */
-    if (racing < .5) for (let n = N >> 1; n > 0; n--) { const i = Math.random() * N | 0, j = Math.random() * N | 0, a = own[i], b = own[j]; if (a === b) continue;
+    if (racing < .5) for (let n = N * 1.5 | 0; n > 0; n--) { const i = Math.random() * N | 0, j = Math.random() * N | 0, a = own[i], b = own[j]; if (a === b) continue;
       const g = (p, q) => { const dx = x[p] - bx[q], dy = y[p] - by[q]; return dx * dx + dy * dy; };
       if (g(i, b) + g(j, a) < g(i, a) + g(j, b)) { own[i] = b; own[j] = a; } }
 
@@ -393,7 +398,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
 
     pairs();
     for (let k = 0; k < pn; k++) {                    // viscosity + heat conduction
-      const i = pi[k], j = pj[k], w = pq[k] * .17, ax = (vx[j] - vx[i]) * w, ay = (vy[j] - vy[i]) * w, ah = (heat[j] - heat[i]) * pq[k] * .012;
+      const i = pi[k], j = pj[k], w = pq[k] * (own[i] === own[j] ? .24 : .10), ax = (vx[j] - vx[i]) * w, ay = (vy[j] - vy[i]) * w, ah = (heat[j] - heat[i]) * pq[k] * .012;
       vx[i] += ax; vy[i] += ay; vx[j] -= ax; vy[j] -= ay; heat[i] += ah; heat[j] -= ah;
     }
     for (let i = 0; i < N; i++) { px[i] = x[i]; py[i] = y[i]; x[i] += vx[i] * DT; y[i] += vy[i] * DT; rho[i] = 0; near[i] = 0; }
@@ -401,11 +406,14 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
       const i = pi[k], j = pj[k], dx = x[j] - x[i], dy = y[j] - y[i], q = 1 - Math.sqrt(dx * dx + dy * dy) / hr; pq[k] = q; if (q <= 0) continue;
       const a = q * q, b = a * q; rho[i] += a; rho[j] += a; near[i] += b; near[j] += b;
     }
+    /* different bodies do not stick: they only melt while they are meeting */
+    const loose = !logoOn && scene.from !== 'connect' && (scene.k < .3 || scene.to !== 'connect'); if (loose) for (let i = 0; i < BODIES; i++) for (let j = 0; j < BODIES; j++) apart[i * BODIES + j] = i !== j && !((i ^ 1) === j && meeting(i) > .1) ? 1 : 0;
     const K = .011 * hr, KN = .030 * hr, RHO0 = 2.15;
     for (let k = 0; k < pn; k++) {
       const q = pq[k]; if (q <= 0) continue; const i = pi[k], j = pj[k]; let dx = x[j] - x[i], dy = y[j] - y[i]; const d = Math.sqrt(dx * dx + dy * dy) + 1e-4;
       const still = logo > .5 && seat[i] >= 0 && seat[j] >= 0 ? .15 : 1;
-      const m = clamp((K * (rho[i] + rho[j] - 2 * RHO0) * q + KN * (near[i] + near[j]) * q * q) * .5, -hr * .011, hr * .12) * still / d; dx *= m; dy *= m;
+      const alien = loose && apart[own[i] * BODIES + own[j]];
+      const m = clamp((K * (rho[i] + rho[j] - 2 * RHO0) * q + KN * (near[i] + near[j]) * q * q) * .5, alien ? 0 : -hr * .015, hr * .12) * still / d; dx *= m; dy *= m;
       x[i] -= dx; y[i] -= dy; x[j] += dx; y[j] += dy;
     }
     for (let i = 0; i < N; i++) { const a = (x[i] - px[i]) / DT, b = (y[i] - py[i]) / DT; vx[i] = mix(vx[i], clamp(a, -2600, 2600), .55); vy[i] = mix(vy[i], clamp(b, -2600, 2600), .55); }
