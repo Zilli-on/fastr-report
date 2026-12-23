@@ -1,4 +1,4 @@
-/* OG SPORTS v12 — progressive enhancement only. Without JS all words, the logo and the legal notice stay visible. */
+/* OG SPORTS v13 — progressive enhancement only. Without JS all words, the logo and the legal notice stay visible. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -22,28 +22,28 @@
   }
   languageButton.addEventListener('click', () => translate(lang === 'de' ? 'en' : 'de'));
 
-  /* v12 — the lava lamp (lava.js, own WebGL 2 code). It loads after the page, so the SVG mark and the words are the first
-     paint. Reduced motion or no WebGL 2: every section shows its own rendered still, and lava.js is never loaded. */
+  /* v13 — the liquid logo (lava.js, own WebGL 2 code). It loads after the page, so the SVG mark and the words are the first
+     paint. Reduced motion or no WebGL 2: a rendered still of the same logo takes its place, and lava.js is never loaded. */
+  const mark = document.querySelector('.hero .mark-img');
   function stills() {
-    root.classList.remove('lava-on'); root.classList.add('stills');
-    for (const el of document.querySelectorAll('.still:empty')) {
-      const base = `assets/v12/${el.dataset.still}`, source = document.createElement('source'), img = new Image();
-      source.media = '(max-aspect-ratio: 1/1)'; source.srcset = `${base}-phone.webp`;
-      img.alt = ''; img.decoding = 'async'; img.loading = 'lazy'; el.append(source, img); img.src = `${base}.webp`;
+    root.classList.remove('lava-on');
+    if (document.querySelector('.still')) return;
+    for (const el of document.querySelectorAll('.hero .mark, .you .mark')) {
+      const img = new Image(); img.alt = ''; img.className = 'still'; img.decoding = 'async';
+      img.onload = () => root.classList.add('stills'); img.src = 'assets/v13/logo.webp'; el.append(img);
     }
   }
   const webgl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
   if (reduced.matches || !webgl2) stills();
   else {
-    const mark = document.querySelector('.hero .mark-img');
     const boot = () => import('./lava.js').then(m => {
       const on = m.start({
-        canvas: document.getElementById('lava-canvas'), solids: [...document.querySelectorAll('[data-solid]')],
-        scenes: [...document.querySelectorAll('[data-lava]')].map(el => ({ el, kind: el.dataset.lava, mark: el.querySelector('.mark-img') })),
+        canvas: document.getElementById('lava-canvas'), logo: mark, solids: [...document.querySelectorAll('[data-solid]')],
+        scenes: [...document.querySelectorAll('[data-lava]')].map(el => ({ el, kind: el.dataset.lava, mark: el.querySelector('.mark') })),
         onFirst: () => root.classList.add('lava-on'), onLost: stills, capture: /[?&]capture\b/.test(location.search)
       });
       if (!on) stills();
-    }).catch(error => { console.warn('OG SPORTS lava unavailable, stills shown', error); stills(); });
+    }).catch(error => { console.warn('OG SPORTS lava unavailable, still shown', error); stills(); });
     const ready = () => mark.decode().catch(() => {}).then(() => setTimeout(boot, 0));
     if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
   }

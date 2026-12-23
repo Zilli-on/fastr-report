@@ -21,21 +21,20 @@
 <body>
 <a class="skip" data-de="Zum Inhalt" data-en="Skip to content" href="#main">Zum Inhalt</a>
 
-<!-- v12 (Fabi 23.12.2026): a lava lamp. Free, heavy bodies rise, part and melt together behind the words; you glide through
-     them (lava.js, own particle fluid + WebGL 2, docs/V12_LAVA.md). Every section gives the mass its own way of moving; the
-     logo is only a moment, at the start and at the end. All words are real text. The images are the official logo files. -->
+<!-- v13 (Fabi 23.12.2026): the OG SPORTS mark itself is the lava. A heavy liquid whose resting shape is the official logo; you
+     cut through it, it wobbles and flows back (lava.js, own particle fluid + WebGL 2, docs/V13_LOGO.md). Every .mark is a
+     place the mass flows to while you scroll. Only the mark is liquid, all words are real, sharp text. -->
 <header class="site-header">
 <a aria-label="OG SPORTS — Start" class="brand" data-solid="" data-label-de="OG SPORTS — Start" data-label-en="OG SPORTS — Home" href="#start"><img alt="" height="313" src="assets/og-sports-white.svg" width="1156"/></a>
 <p class="header-actions" data-solid=""><button aria-label="Switch to English" class="language" type="button"><span class="lang-de active">DE</span><span aria-hidden="true">/</span><span class="lang-en">EN</span></button><button data-dialog="contact-dialog" type="button"><span data-de="Kontakt" data-en="Contact">Kontakt</span></button></p>
 </header>
 <main id="main">
-<section aria-labelledby="start-title" class="part hero" data-lava="lamp" id="start">
-<picture aria-hidden="true" class="still" data-still="mark"></picture>
-<h1 id="start-title"><img alt="OG SPORTS" class="mark-img" decoding="async" fetchpriority="high" height="216" src="assets/og-mark-white.svg" width="1156"/><span class="title claim" data-de="Own Greatness." data-en="Own Greatness." data-solid="">Own Greatness.</span></h1>
+<section aria-labelledby="start-title" class="part hero" data-lava="start" id="start">
+<h1 id="start-title"><span class="mark"><img alt="OG SPORTS" class="mark-img" decoding="async" fetchpriority="high" height="313" src="assets/og-sports-white.svg" width="1156"/></span> <span class="claim" data-de="Own Greatness." data-en="Own Greatness." data-solid="">Own Greatness.</span></h1>
 </section>
 
 <section aria-labelledby="link-title" class="part connect" data-lava="connect" id="verbindung">
-<picture aria-hidden="true" class="still" data-still="connect"></picture>
+<div aria-hidden="true" class="mark"></div>
 <div class="copy">
 <h2 class="title" id="link-title"><span data-de="Die richtigen Menschen," data-en="The right people," data-solid="">Die richtigen Menschen,</span> <span data-de="die richtigen Marken," data-en="the right brands," data-solid="">die richtigen Marken,</span> <span data-de="die richtigen Sportler." data-en="the right athletes." data-solid="">die richtigen Sportler.</span></h2>
 <p class="text" data-de="Aus Wien, für Österreich und darüber hinaus." data-en="From Vienna, for Austria and beyond." data-solid="">Aus Wien, für Österreich und darüber hinaus.</p>
@@ -43,7 +42,7 @@
 </section>
 
 <section aria-labelledby="run-title" class="part run" data-lava="run" id="fastr">
-<picture aria-hidden="true" class="still" data-still="run"></picture>
+<div aria-hidden="true" class="mark"></div>
 <div class="copy">
 <h2 class="title" id="run-title"><span data-de="Wir laufen schnell." data-en="We run fast." data-solid="">Wir laufen schnell.</span> <span data-de="Und zusammen." data-en="And together." data-solid="">Und zusammen.</span></h2>
 <p class="text" data-de="FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS." data-en="FASTR is our sprint club in Vienna and the first format by OG SPORTS." data-solid="">FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS.</p>
@@ -52,7 +51,7 @@
 </section>
 
 <section aria-labelledby="athlete-title" class="part seen" data-lava="seen" id="sportler">
-<picture aria-hidden="true" class="still" data-still="seen"></picture>
+<div aria-hidden="true" class="mark"></div>
 <div class="copy">
 <h2 class="title" data-de="Gesehen werden." data-en="Being seen." data-solid="" id="athlete-title">Gesehen werden.</h2>
 <p class="text" data-de="Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen." data-en="We back athletes who deserve to be seen, and connect them with brands that fit them." data-solid="">Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen.</p>
@@ -60,8 +59,7 @@
 </section>
 
 <section aria-labelledby="you-title" class="part you" data-lava="mark" id="du">
-<picture aria-hidden="true" class="still" data-still="mark"></picture>
-<img alt="" class="mark-img" height="216" loading="lazy" src="assets/og-mark-white.svg" width="1156"/>
+<div aria-hidden="true" class="mark"></div>
 <div class="copy">
 <h2 class="title small" data-de="Sportler, Marke oder einfach dabei?" data-en="Athlete, brand, or simply in?" data-solid="" id="you-title">Sportler, Marke oder einfach dabei?</h2>
 <button class="pill" data-dialog="contact-dialog" data-solid="" type="button"><span data-de="Schreib uns." data-en="Write to us.">Schreib uns.</span></button>

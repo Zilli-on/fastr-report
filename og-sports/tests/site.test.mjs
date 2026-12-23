@@ -5,9 +5,9 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { startServer } from '../scripts/serve.mjs';
 
-// v12 (23.12.2026, docs/V12_LAVA.md): the page is a lava lamp. lava.js (own particle fluid + WebGL 2) carries a free mass
-// behind five sections of real text; the official mark is only a moment. These tests pin the structure, the logo origin,
-// the fallbacks and the honesty rules. v7-v11 files (film.js, liquid.js, mercury.js) stay in the repo but are not loaded.
+// v13 (24.12.2026, docs/V13_LOGO.md): the official OG SPORTS mark itself is the lava. lava.js (own particle fluid + WebGL 2)
+// keeps it as the resting shape; the claim under it is plain text. These tests pin the structure, the logo origin, the
+// fallbacks and the honesty rules. v7-v12 assets stay in the repo but are not loaded.
 const root = new URL('../', import.meta.url);
 const html = await readFile(new URL('site/index.html', root), 'utf8');
 const js = await readFile(new URL('site/script.js', root), 'utf8');
@@ -23,22 +23,25 @@ test('original brand assets stay byte-identical', async () => {
   }
 });
 
-test('v12: one h1 with the official white mark as first paint and the only claim', () => {
+test('v13: one h1 with the official logo as first paint and the claim as plain text under it', () => {
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
   const h1 = main.split('<h1')[1].split('</h1>')[0];
-  assert.match(h1, /<img alt="OG SPORTS" class="mark-img"[^>]*fetchpriority="high"[^>]*src="assets\/og-mark-white\.svg"/);
-  assert.match(h1, />Own Greatness\.</);
+  assert.match(h1, /<img alt="OG SPORTS" class="mark-img"[^>]*fetchpriority="high"[^>]*src="assets\/og-sports-white\.svg"/);
+  assert.match(h1, /<\/span> <span class="claim"[^>]*>Own Greatness\.<\/span>$/, 'after the mark, outside of it: never liquid');
+  assert.match(css, /\.hero h1 \{ display: grid; justify-items: center;/);
+  assert.doesNotMatch(lava, /Greatness/);
   for (const [img] of html.matchAll(/<img\b[^>]*>/g)) assert.match(img, /src="assets\/og-(?:mark|sports)-white\.svg"/, 'only official logo files');
   assert.doesNotMatch(html + js, /film\.js|film-warp|liquid\.js|mercury\.js|stick-viewer|<video/, 'v7-v11 effects are not loaded');
   assert.doesNotMatch(html, /Original Grind/i, 'no second claim anywhere on the page');
 });
 
-test('v12: every section has its own behaviour, and the mark is asked for only in the last one', () => {
+test('v13: every section has a place for the mark and its own behaviour', () => {
   const kinds = [...main.matchAll(/data-lava="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(kinds, ['lamp', 'connect', 'run', 'seen', 'mark']);
-  for (const k of kinds.slice(1)) assert.ok(lava.includes(`kind === '${k}'`), k);
+  assert.deepEqual(kinds, ['start', 'connect', 'run', 'seen', 'mark']);
+  for (const k of ['connect', 'run', 'seen']) assert.ok(lava.includes(`pose.${k}`), k);
   assert.equal((main.match(/<section\b/g) || []).length, 5);
-  assert.ok((main.match(/data-solid=""/g) || []).length >= 11, 'words push the mass aside');
+  assert.equal((main.match(/class="mark"/g) || []).length, 5);
+  assert.ok((main.match(/data-solid=""/g) || []).length >= 11, 'words stay readable');
 });
 
 test('the canvas is decoration only and the effect loads on demand', () => {
@@ -50,23 +53,18 @@ test('the canvas is decoration only and the effect loads on demand', () => {
   assert.doesNotMatch(lava, /\bimport\b.*from/, 'no library');
 });
 
-test('reduced motion and no WebGL 2 get rendered stills and never load lava.js', async () => {
+test('reduced motion and no WebGL 2 get a rendered still and never load lava.js', async () => {
   assert.match(js, /if \(reduced\.matches \|\| !webgl2\) stills\(\);\n  else \{/);
-  assert.match(js, /onLost: stills/, 'a lost context falls back to the stills');
-  const names = new Set([...html.matchAll(/data-still="([^"]+)"/g)].map(m => m[1]));
-  assert.equal((html.match(/data-still="/g) || []).length, 5);
-  for (const n of names) for (const s of ['', '-phone']) {
-    const bytes = await readFile(new URL(`site/assets/v12/${n}${s}.webp`, root)); assert.ok(bytes.length < 80e3, `${n}${s} ${bytes.length}`);
-  }
+  assert.match(js, /onLost: stills/, 'a lost context falls back to the still');
+  const bytes = await readFile(new URL('site/assets/v13/logo.webp', root)); assert.ok(bytes.length < 120e3, `${bytes.length}`);
 });
 
-test('the logo stays white and lime belongs to FASTR only', () => {
+test('the lava is lavender and lime belongs to FASTR only', () => {
   assert.match(css, /--lime: #e3ff23/);
   assert.deepEqual([...css.matchAll(/([^\n{}]*)\{[^{}]*var\(--lime\)/g)].map(m => m[1].trim()), ['.pill.lime']);
   assert.equal((html.match(/class="pill lime"/g) || []).length, 1);
   assert.ok(html.split('data-lava="run"')[1].split('</section>')[0].includes('pill lime'));
-  assert.match(lava, /cDeep = mix\(pDeep, vec3\(\.10, \.10, \.105\), wh\)/, 'inside the mark the matter turns neutral');
-  assert.match(lava, /PAL\[racing > \.5 \? 'fastr' : 'og'\]/);
+  assert.match(lava, /const LAV = /); assert.doesNotMatch(lava, /lime|e3ff23/i);
 });
 
 test('the footer reaches contact and the legal notice; the legal notice stays reachable without JavaScript', () => {
