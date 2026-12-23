@@ -1,0 +1,3 @@
+<!DOCTYPE html><meta charset=utf-8><style>body{margin:0;background:#0a0a0a;color:#f0efea}canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}img{position:absolute;left:19vw;top:40vh;width:62vw}</style>
+<canvas id=c></canvas><section id=a style="height:200vh"><img id=m src="/assets/og-mark-white.svg"></section>
+<script type=module>import {start} from '/lava.js';const m=document.getElementById('m');await m.decode();start({canvas:document.getElementById('c'),scenes:[{el:document.getElementById('a'),kind:'lamp',mark:m}],solids:[],capture:location.search.includes('capture'),onFirst(){m.style.opacity=0}})</script>
