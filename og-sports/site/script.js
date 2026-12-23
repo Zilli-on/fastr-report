@@ -1,4 +1,4 @@
-/* OG SPORTS v9 — progressive enhancement only. Without JS the logo (SVG) and the legal notice stay visible. */
+/* OG SPORTS v12 — progressive enhancement only. Without JS all words, the logo and the legal notice stay visible. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -8,7 +8,7 @@
 
   /* Language: every translatable node carries data-de / data-en (labels and alt texts likewise). */
   let lang = 'de';
-  const languageButton = document.querySelector('.footer .language');
+  const languageButton = document.querySelector('.language');
   function translate(next) {
     lang = next;
     root.lang = next;
@@ -22,67 +22,30 @@
   }
   languageButton.addEventListener('click', () => translate(lang === 'de' ? 'en' : 'de'));
 
-  /* v9 — the mercury logo (mercury.js, own WebGL 2 code). With reduced motion one still frame, no loop, no pointer;
-     without WebGL 2 the SVG logo stays on the CSS universe. Loads after the page, so the SVG is the first paint. */
-  /* v11 — the liquid-logo film (own Blender/Cycles render): an intro that pours the mark in, then a seamless 4 s loop
-     of the standing mass, both in screen blend over the universe (black = transparent). Phones get a square cut.
-     Reduced motion: the last frame as a still. If autoplay is refused, the still; if nothing loads, the SVG. */
-  const film = document.querySelector('.film');
-  const cut = matchMedia('(max-width: 767px)').matches ? 'sq' : '1080';
-  const A = 'assets/v11/og-liquid-';
-  const filmOff = () => { root.classList.remove('film-on', 'film-shown'); root.classList.add('film-off'); };
-  function still() {
-    const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = `${A}still-${cut}.jpg`; film.append(im);
-    im.decode().then(() => root.classList.add('film-on', 'film-shown'), filmOff);
-  }
-  function clip(name, loop) {
-    const v = document.createElement('video');
-    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.loop = loop; v.preload = 'auto'; v.disablePictureInPicture = true;
-    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.className = name;
-    for (const [ext, type] of [['webm', 'video/webm; codecs="vp9"'], ['mp4', 'video/mp4']]) {
-      const s = document.createElement('source'); s.src = `${A}${name}-${cut}.${ext}`; s.type = type; v.append(s);
+  /* v12 — the lava lamp (lava.js, own WebGL 2 code). It loads after the page, so the SVG mark and the words are the first
+     paint. Reduced motion or no WebGL 2: every section shows its own rendered still, and lava.js is never loaded. */
+  function stills() {
+    root.classList.remove('lava-on'); root.classList.add('stills');
+    for (const el of document.querySelectorAll('.still:empty')) {
+      const base = `assets/v12/${el.dataset.still}`, source = document.createElement('source'), img = new Image();
+      source.media = '(max-aspect-ratio: 1/1)'; source.srcset = `${base}-phone.webp`;
+      img.alt = ''; img.decoding = 'async'; img.loading = 'lazy'; el.append(source, img); img.src = `${base}.webp`;
     }
-    film.append(v);
-    return v;
   }
-  if (reduced.matches) still();
-  else {
-    root.classList.add('film-on');
-    const intro = clip('intro', false), loop = clip('loop', true);
-    loop.preload = 'none';   // the loop loads only once the intro plays, so it never competes with it on a slow line
-    // the standing mass can be pulled (film-warp.js, own WebGL). It is loaded while the intro plays; with it the loop is
-    // shown only through the warp canvas (the video element stays the texture), without it the loop plays as it is
-    let warp = null;
-    intro.addEventListener('playing', () => {
-      root.classList.add('film-shown'); loop.preload = 'auto'; loop.load();
-      warp = import('./film-warp.js').catch(error => { console.warn('OG SPORTS film warp unavailable, plain loop shown', error); return null; });
-    }, { once: true });
-    intro.addEventListener('ended', () => {
-      loop.play().then(async () => {
-        const m = await warp;
-        const on = m && m.start({ video: loop, film, mark: document.querySelector('.mark-img') });
-        if (on) root.classList.add('film-warp');
-        loop.classList.add('on');
-        requestAnimationFrame(() => requestAnimationFrame(() => { intro.hidden = true; }));   // the warp has drawn its first frame
-      }, () => {});
-    }, { once: true });
-    intro.addEventListener('error', filmOff, true);
-    intro.play().catch(() => { intro.remove(); loop.remove(); still(); });
-    setTimeout(() => { if (!root.classList.contains('film-shown')) { intro.remove(); loop.remove(); filmOff(); } }, 7000);   // stalled network: the SVG
-  }
-
   const webgl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
-  if (webgl2) {
-    const capture = /[?&]capture\b/.test(location.search);
-    const boot = () => import('./mercury.js').then(m => m.start({
-      img: document.querySelector('.mark-img'), canvas: document.getElementById('liquid-canvas'), still: true, body: false, capture
-    })).catch(error => {
-      console.warn('OG SPORTS mercury logo unavailable, SVG shown', error);
-      root.classList.remove('liquid-live');
-    });
-    const ready = () => document.querySelector('.mark-img').decode().catch(() => {}).then(() => setTimeout(boot, 0));
-    if (document.readyState === 'complete') ready();
-    else addEventListener('load', ready, { once: true });
+  if (reduced.matches || !webgl2) stills();
+  else {
+    const mark = document.querySelector('.hero .mark-img');
+    const boot = () => import('./lava.js').then(m => {
+      const on = m.start({
+        canvas: document.getElementById('lava-canvas'), solids: [...document.querySelectorAll('[data-solid]')],
+        scenes: [...document.querySelectorAll('[data-lava]')].map(el => ({ el, kind: el.dataset.lava, mark: el.querySelector('.mark-img') })),
+        onFirst: () => root.classList.add('lava-on'), onLost: stills, capture: /[?&]capture\b/.test(location.search)
+      });
+      if (!on) stills();
+    }).catch(error => { console.warn('OG SPORTS lava unavailable, stills shown', error); stills(); });
+    const ready = () => mark.decode().catch(() => {}).then(() => setTimeout(boot, 0));
+    if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
   }
 
   /* Dialogs: contact (local draft) and legal notice. */

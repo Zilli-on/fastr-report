@@ -32,7 +32,7 @@ void main(){
     vec2 e = smoothstep(vec2(-.03, -.22), vec2(.0, -.06), m) * (1. - smoothstep(vec2(1., 1.06), vec2(1.03, 1.22), m));
     float s = (texture(L, clamp(m, -.2, 1.2) / 1.4 + .142857).r - .5) * 2.;      /* −1..1, units of band */
     float want = clamp(.45 + s * .9, 0., 1.05) * smoothstep(.12, .5, D);
-    D = mix(D, want, e.x * e.y * logo);
+    D = mix(D, want, e.x * e.y * logo * smoothstep(-1., -.7, s));        /* whatever passes at a distance stays whole */
   }
   o = vec4(D, heat, v);
 }`;
@@ -62,7 +62,7 @@ void main(){
 
 const SHADE_F = `#version 300 es
 precision highp float; in vec2 u; out vec4 o;
-uniform sampler2D S, B, N; uniform vec2 res, eye; uniform float t, px, dpr, mask, white; uniform vec4 box; uniform vec3 pDeep, pMid, pHot; vec3 cDeep, cMid, cHot;
+uniform sampler2D S, B, N; uniform vec2 res, eye; uniform float t, px, dpr, mask, white; uniform vec4 box, words[6]; uniform vec3 pDeep, pMid, pHot; vec3 cDeep, cMid, cHot;
 float field(sampler2D T, vec2 p){                             /* B-spline: no lattice in the reflections */
   vec2 sz = vec2(textureSize(T, 0)), x = p * sz - .5, f = fract(x); x = floor(x);
   vec2 f2 = f * f, f3 = f2 * f, w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3;
@@ -93,7 +93,7 @@ void main(){
   vec2 q = u, asp = vec2(res.x / res.y, 1.);
   float d; float h = height(q, d);
   vec4 blur = texture(B, q);
-  vec2 cp = vec2(q.x, 1. - q.y) * res, bm = smoothstep(vec2(box.z * .10, box.w * .7), vec2(0.), max(box.xy - cp, cp - box.xy - box.zw)); float wh = white * bm.x * bm.y;
+  vec2 cp = vec2(q.x, 1. - q.y) * res, bm = smoothstep(vec2(box.z * .035, box.w * .30), vec2(0.), max(box.xy - cp, cp - box.xy - box.zw)); float wh = white * bm.x * bm.y;
   cDeep = mix(pDeep, vec3(.10, .10, .105), wh); cMid = mix(pMid, vec3(.62, .62, .66), wh); cHot = mix(pHot, vec3(1.), wh);
   float cov = smoothstep(.415, .415 + clamp(fwidth(d) * 1.4, .008, .2), d);
   if (mask > .5) { o = vec4(vec3(step(.43, d)), 1.); return; }
@@ -142,7 +142,7 @@ void main(){
     vec3 L1 = normalize(vec3(-.5, .62, .6)), L2 = normalize(vec3(.75, -.35, .35));
     float wrap = clamp((dot(nm, L1) + .35) / 1.35, 0., 1.), back = clamp((dot(nm, L2) + .5) / 1.5, 0., 1.);
     float ao = mix(.45, 1., smoothstep(.0, .5, h));
-    vec3 body = mix(cDeep * .85 + cMid * .030, vec3(.80), wh);
+    vec3 body = mix(cDeep * .85 + cMid * .030, vec3(1.), wh);
     vec3 lit = body * (wrap * wrap * 1.1 + .03) + cMid * back * back * back * .20 * (1. - wh);
     float side = smoothstep(-.25, .95, dot(normalize(nb.xy + 1e-4), normalize(vec2(.62, -.78)) ));   /* only where the lamp stands: no even seam */
     lit += cMid * pow(1. - nv, 2.2) * side * (.10 + heat * heat * 1.1) * (1. - wh * .8);
@@ -154,13 +154,17 @@ void main(){
     vec3 H1 = normalize(L1 + vw);
     float sp = pow(clamp(dot(nb, H1), 0., 1.), 420.) * 2.6 + pow(clamp(dot(nm, H1), 0., 1.), 46.) * .20;
     em += cMid * cMid * exp(-abs(d - .60) * 7.) * side * (.02 + heat * heat * .8) * (1. - wh) * (.35 + .65 * nv);   /* thin skin lets light through */
-    vec3 c = (lit + mix(em, em * .4 + vec3(.10), wh)) * ao + coat + vec3(sp);
+    vec3 c = (lit + mix(em, em * .4 + vec3(.52), wh)) * ao + coat + vec3(sp);
     c += c * grit * .10;
     col = mix(col, c, cov);
   }
   col += grit * .014;
   col = col * (1. + col * .10) / (1. + col * .72);             /* soft shoulder: highlights stay wet, not clipped */
-  o = vec4(pow(max(col, 0.), vec3(1. / 2.1)), 1.);
+  col = max(col, 0.);
+  /* if someone drags the mass across the words it dims there: the words stay readable (at least 4.5 : 1) */
+  float wd = 0.; for (int i = 0; i < 6; i++) { vec2 k = smoothstep(vec2(26.), vec2(4.), max(words[i].xy - cp, cp - words[i].zw)); wd = max(wd, k.x * k.y); }
+  col *= mix(1., min(1., .105 / max(dot(col, vec3(.2126, .7152, .0722)), .001)), wd);
+  o = vec4(pow(col, vec3(1. / 2.1)), 1.);
 }`;
 
 const rnd = (() => { let s = 20261223; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 | 0) >>> 0) / 4294967296; })();
@@ -174,7 +178,7 @@ const PAL = {   // linear light; OG = lavender, FASTR = lime, the mark = white
   fastr: [[.030, .042, .003], [.66, .90, .012], [.97, 1.0, .50]],
 };
 
-export function start({ canvas, scenes, solids, onFirst = () => {}, capture = false }) {
+export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () => {}, capture = false }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null;
@@ -247,7 +251,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
     const fs = phone ? 2 : step3, fw = Math.ceil(W / fs), fh = Math.ceil(H / fs); scale = fs;
     fieldT = target(fw, fh); surfT = target(fw, fh); downs = []; ups = [];
     for (let i = 1, a = fw, b = fh; i <= 5; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); downs.push(target(a, b)); if (i < 5) ups.push(target(a, b)); }
-    if (N && (ox !== W || oy !== H)) { const kx = W / ox, ky = H / oy; for (let i = 0; i < N; i++) { x[i] *= kx; y[i] *= ky; } measure(); }
+    if (N && (ox !== W || oy !== H)) { const kx = W / ox, ky = H / oy; for (let i = 0; i < N; i++) { x[i] *= kx; y[i] *= ky; } measure(); sit(); }
   }
 
   /* ── matter ── */
@@ -292,7 +296,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
       return [W * mix(.03, .97, col) + wob(t * .08, q) * W * .12, H * (.5 + .52 * wob(t * (.125 + .035 * (n % 3)), q * 2.3))]; };
     const A = at(i), Bq = meet ? at(j) : A; o[0] = mix(A[0], (A[0] + Bq[0]) / 2, meet); o[1] = mix(A[1], (A[1] + Bq[1]) / 2, meet);
   }
-  const REST = [[.09, .16], [.88, .10], [.20, .93], [.93, .80], [.60, 1.02]];
+  const REST = [[.10, .17], [.86, .12], [.95, .70], [.05, .66], [.95, 1.0]];
   const DT = 1 / 60, run = new Float32Array(BODIES).map((_, i) => i * 397.3);
   const hA = [0, 0], hB = [0, 0], sx = new Float32Array(BODIES), sy = new Float32Array(BODIES);
 
@@ -323,8 +327,13 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
     }
     /* bodies follow their scene slowly; the page's scroll sloshes everything */
     const wrapL = W + Math.min(W, H) * .7, racing = (scene.from === 'run' ? 1 - scene.k : 0) + (scene.to === 'run' ? scene.k : 0);
+    const ways = logoWant && seatXY ? [...rects, logoBox[0], logoBox[1], logoBox[0] + logoBox[2], logoBox[1] + logoBox[3]] : rects;
     for (let i = 0; i < BODIES; i++) {
       home(scene.from, i, hA); if (scene.k > 0 && scene.to !== scene.from) { home(scene.to, i, hB); hA[0] = mix(hA[0], hB[0], scene.k); hA[1] = mix(hA[1], hB[1], scene.k); }
+      for (let q = 0; q < ways.length; q += 4) {     // a body looks for its way around the words, early when it runs
+        const m = br[i] + 26, near = Math.max(ways[q] - hA[0], hA[0] - ways[q + 2]), lead = m + 60 + racing * 160, a = ways[q + 1] - m, b = ways[q + 3] + m; if (near > lead || hA[1] < a || hA[1] > b) continue;
+        const up = hA[1] - a < b - hA[1] ? a > -m * .2 : b > H + m * .2, e = smooth((lead - near) / (lead * .6)); hA[1] = mix(hA[1], up ? a : b, e);
+      }
       let dx = hA[0] + sx[i] - bx[i]; const dy = hA[1] + sy[i] - by[i];
       if (racing > .98 && Math.abs(dx) > wrapL / 2) { bx[i] += Math.sign(dx) * wrapL; dx = hA[0] - bx[i]; }
       const f = 1 - Math.exp(-DT * mix(1.5, 5, racing)), sp = Math.hypot(dx, dy) * 1.5 + 1e-6, lim = Math.min(1, Math.max(W, H) * .75 / sp);
@@ -351,6 +360,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
         if (ox > pad || oy > pad) continue;
         const f = clamp((pad - Math.max(ox, oy)) / pad, 0, 1.6) * 520;
         if (oy > ox || (rects[r + 2] - rects[r]) > (rects[r + 3] - rects[r + 1]) * 1.4 && ox < 0) ty += tt > bb ? -f : f; else tx += l > rr ? -f : f;
+        if (oy > ox - 12 && (tt > bb ? by[b] > rects[r + 3] : by[b] < rects[r + 1])) tx += (x[i] * 2 > rects[r] + rects[r + 2] ? 1 : -1) * 420;   /* its place is on the other side: go round */
         k = Math.max(k, .16);
       }
       let hot = .50 + .36 * Math.sin(time * .19 + bseed[b] * 5) + .34 * (y[i] / H - .5);
@@ -374,6 +384,12 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
     if (racing < .5) for (let n = N >> 1; n > 0; n--) { const i = Math.random() * N | 0, j = Math.random() * N | 0, a = own[i], b = own[j]; if (a === b) continue;
       const g = (p, q) => { const dx = x[p] - bx[q], dy = y[p] - by[q]; return dx * dx + dy * dy; };
       if (g(i, b) + g(j, a) < g(i, a) + g(j, b)) { own[i] = b; own[j] = a; } }
+
+    if (logoOn && logo < .98) for (let n = N * 2; n > 0; n--) {     // the same for the seats in the mark: whoever is nearer takes it
+      const i = Math.random() * N | 0, j = Math.random() * N | 0, a = seat[i], b = seat[j]; if (a === b) continue;
+      const g = (p, q) => { if (q < 0) return 0; const dx = logoBox[0] + seatXY[q * 2] * logoBox[2] - x[p], dy = logoBox[1] + seatXY[q * 2 + 1] * logoBox[3] - y[p]; return dx * dx + dy * dy; };
+      if (g(i, b) + g(j, a) < g(i, a) + g(j, b)) { seat[i] = b; seat[j] = a; }
+    }
 
     pairs();
     for (let k = 0; k < pn; k++) {                    // viscosity + heat conduction
@@ -403,15 +419,18 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
     for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) pal[a][c] += (want[a][c] - pal[a][c]) * pk;
     const ww = logoOn ? smooth(here * 1.3 - .2) : 0; whiteness += (ww - whiteness) * (1 - Math.exp(-DT * (ww > whiteness ? 2.6 : 5.5)));
   }
-  let hold = false, whiteness = 0, rects = [], held = false;
+  let hold = false, bare = false, whiteness = 0, held = false; const rects = [], words = new Float32Array(24);
 
   function build() {
     N = phone ? 1150 : 2400; measure();
     let i = 0; share.forEach((f, b) => { const n = b === BODIES - 1 ? N - i : Math.round(f * N); home('lamp', b, hA); bx[b] = hA[0]; by[b] = hA[1];
       for (let k = 0; k < n; k++, i++) { const r = br[b] * Math.sqrt((k + .5) / n), a = k * 2.39996; x[i] = bx[b] + Math.cos(a) * r; y[i] = by[b] + Math.sin(a) * r; own[i] = b; heat[i] = .3; seat[i] = -1; } });
     
+    sit();
+  }
+  function sit() {
     if (seats) {   // about half of the matter can sit in the mark; which one is spread over all bodies
-      seatXY = seats(Math.round(N * .5)); seated = seatXY.length / 2; const ids = [...Array(N).keys()].sort((a, b) => (a * 7919 % N) - (b * 7919 % N)).slice(0, seated);
+      seat.fill(-1); const m = scenes[0].mark.getBoundingClientRect(); seatXY = seats(Math.round(Math.min(N * .5, m.width * m.width * markAspect * .6 / (s * s) * 1.75))); seated = seatXY.length / 2; const ids = [...Array(N).keys()].sort((a, b) => (a * 7919 % N) - (b * 7919 % N)).slice(0, seated);
       ids.forEach((id, k) => { seat[id] = k; });
     }
   }
@@ -440,11 +459,11 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
     for (let i = 3; i >= 0; i--) { into(ups[i]); bind(P.up, 'T', src.tex, 0); bind(P.up, 'S', downs[i].tex, 1); gl.uniform2f(P.up.u('w'), ...wt[i]); draw(); src = ups[i]; }
     into(null); const p = P.shade; gl.useProgram(p.p); bind(p, 'S', surfT.tex, 0); bind(p, 'B', ups[0].tex, 1); bind(p, 'N', noise.tex, 2);
     gl.uniform2f(p.u('res'), W, H); gl.uniform2f(p.u('eye'), eye[0], eye[1]); gl.uniform1f(p.u('t'), time % 1000); gl.uniform1f(p.u('px'), scale); gl.uniform1f(p.u('dpr'), dpr);
-    gl.uniform1f(p.u('mask'), mask); gl.uniform1f(p.u('white'), whiteness); gl.uniform4f(p.u('box'), ...logoBox); gl.uniform3f(p.u('pDeep'), ...pal[0]); gl.uniform3f(p.u('pMid'), ...pal[1]); gl.uniform3f(p.u('pHot'), ...pal[2]); draw();
+    gl.uniform1f(p.u('mask'), mask); gl.uniform1f(p.u('white'), whiteness); gl.uniform4f(p.u('box'), ...logoBox); words.fill(-999); words.set(rects.slice(0, 24)); gl.uniform4fv(p.u('words'), words); gl.uniform3f(p.u('pDeep'), ...pal[0]); gl.uniform3f(p.u('pMid'), ...pal[1]); gl.uniform3f(p.u('pHot'), ...pal[2]); draw();
   }
 
   /* ── page: which scene is on screen, where the words and the mark are ── */
-  let opening = 1.5, lastScroll = scrollY;
+  let opening = 1.5, lastScroll = scrollY, stood = 0;
   function readPage() {
     const mid = H / 2; let best = 0, list = scenes.map(e => e.el.getBoundingClientRect());
     for (let i = 0; i < list.length; i++) if (list[i].top <= mid) best = i;
@@ -452,24 +471,39 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
     scene.from = scenes[best].kind; scene.to = next ? scenes[best + 1].kind : scene.from; scene.k = next ? smooth((.38 - d) / .38) : 0;
     const main = scene.k > .5 ? scenes[best + 1] : scenes[best];
     const target = opening > 0 ? scenes[0] : main; let m = target.mark ? target.mark.getBoundingClientRect() : null;
+    if (bare) m = null;
+    /* at the end the mark is a moment too: it stands, melts, and gathers again */
+    if (target.kind === 'mark' && opening <= 0 && !bare) { if (stood >= 0) { stood = logo > .9 ? stood + DT : Math.max(0, stood - DT); if (stood > 9) stood = -6.5; } else { stood = Math.min(0, stood + DT); m = null; if (scene.k > .5 || !next) scene.to = 'lamp'; if (!next) scene.from = 'lamp'; } } else stood = 0;
     logoWant = !!(m && (opening > 0 || target.kind === 'mark') && m.bottom > 0 && m.top < H * .82);
     if (m && logoWant) logoBox = [m.left, m.top, m.width, m.width * markAspect];
-    rects = []; for (const e of solids) { const r = e.getBoundingClientRect(); if (r.bottom > -40 && r.top < H + 40 && r.width) rects.push(r.left, r.top, r.right, r.bottom); }
-    if (logo > .3 && logoWant) rects.length = rects.length;      // seated matter ignores words: the page keeps them apart
+    rects.length = 0; let group = null;                          // the words of one block are one obstacle: nothing gets stuck between two lines
+    for (const e of solids) { const r = e.getBoundingClientRect(); if (r.bottom < -40 || r.top > H + 40 || !r.width) continue; const g = e.closest('.copy'), n = rects.length - 4;
+      if (g && g === group) { rects[n] = Math.min(rects[n], r.left); rects[n + 1] = Math.min(rects[n + 1], r.top); rects[n + 2] = Math.max(rects[n + 2], r.right); rects[n + 3] = Math.max(rects[n + 3], r.bottom); } else rects.push(r.left, r.top, r.right, r.bottom); group = g; }
     slosh = clamp(slosh - (scrollY - lastScroll) * (phone ? 2.2 : 3.2), -900, 900); lastScroll = scrollY;
     return cur;
   }
+
+  /* nobody has touched it yet: now and then an unseen hand glides through, so everyone sees that it can be done */
+  let idle = 0, ghost = -1, gx = 0, gy = 0, ga = 0;
+  function invite(dt) {
+    if (ghost < 0) { idle += dt; if (opening > 0 || logoWant || idle < 3.2) return; ghost = 0; idle = -9;
+      let b = 0, best = 1e9; for (let i = 0; i < 6; i++) { const d = Math.hypot(bx[i] - W / 2, by[i] - H * .42); if (d < best) { best = d; b = i; } }
+      gx = bx[b]; gy = by[b]; ga = Math.random() * .9 - .45 + (Math.random() < .5 ? Math.PI : 0); }
+    ghost += dt / 1.15; if (ghost >= 1) { ghost = -1; off(); return; }
+    const u = (smooth(ghost) - .5) * Math.min(W, H) * 1.15; move(gx + Math.cos(ga) * u - Math.sin(ga) * Math.sin(ghost * 5) * 40, gy + Math.sin(ga) * u + Math.cos(ga) * Math.sin(ghost * 5) * 40);
+  }
+  const human = () => { idle = -1e9; if (ghost >= 0) { ghost = -1; off(); } };
 
   /* ── input ── */
   const move = (cx, cy) => { if (!ptr.on || ptr.x < -9e3) { ptr.lx = cx; ptr.ly = cy; } ptr.x = cx; ptr.y = cy; ptr.on = 1; };
   const tap = (cx, cy) => taps.push({ x: cx, y: cy, a: 0, f: 1, v: Math.min(W, H) * .55, r: Math.min(W, H) * .16 });
   const off = () => { ptr.on = 0; ptr.x = ptr.lx = -1e4; };
   if (!capture) {
-    addEventListener('pointermove', e => { if (e.pointerType !== 'touch') move(e.clientX, e.clientY); }, { passive: true });
+    addEventListener('pointermove', e => { if (e.pointerType !== 'touch') { human(); move(e.clientX, e.clientY); } }, { passive: true });
     addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && e.button === 0 && !e.target.closest('dialog, button, a')) tap(e.clientX, e.clientY); }, { passive: true });
     document.documentElement.addEventListener('pointerleave', off);
     let t0 = null;   // touch events keep coming while the page scrolls, so the finger glides through and scrolls at once
-    addEventListener('touchstart', e => { const q = e.touches[0]; t0 = [q.clientX, q.clientY, performance.now()]; ptr.on = 0; move(q.clientX, q.clientY); }, { passive: true });
+    addEventListener('touchstart', e => { human(); const q = e.touches[0]; t0 = [q.clientX, q.clientY, performance.now()]; ptr.on = 0; move(q.clientX, q.clientY); }, { passive: true });
     addEventListener('touchmove', e => { const q = e.touches[0]; move(q.clientX, q.clientY); }, { passive: true });
     addEventListener('touchend', e => { const q = e.changedTouches[0]; if (t0 && Math.hypot(q.clientX - t0[0], q.clientY - t0[1]) < 10 && performance.now() - t0[2] < 350 && !e.target.closest('dialog, button, a')) tap(q.clientX, q.clientY); off(); }, { passive: true });
     addEventListener('touchcancel', off, { passive: true });
@@ -483,11 +517,11 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
   onFirst();
 
   let last = 0, acc = 0, alive = true, slow = 0, fast = 0, fpsT = 0, fpsN = 0, fps = 0;
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); alive = false; document.documentElement.classList.remove('lava-on'); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); alive = false; onLost(); });
   function tick(now) {
     if (!alive) return; requestAnimationFrame(tick); if (document.hidden) { last = now; return; }
     const dt = Math.min(.05, (now - last) / 1000 || DT); last = now; opening -= dt;
-    readPage(); acc = Math.min(acc + dt, DT * 2.2); eye[0] += ((ptr.on ? ptr.x / W - .5 : 0) - eye[0]) * .04; eye[1] += ((ptr.on ? .5 - ptr.y / H : 0) - eye[1]) * .04;
+    readPage(); invite(dt); acc = Math.min(acc + dt, DT * 2.2); eye[0] += ((ptr.on ? ptr.x / W - .5 : 0) - eye[0]) * .04; eye[1] += ((ptr.on ? .5 - ptr.y / H : 0) - eye[1]) * .04;
     let n = 0; while (acc >= DT * .75 && n++ < 2) { step(); acc = Math.max(0, acc - DT); }
     render();
     fpsN++; fpsT += dt; if (fpsT > 1.5) { fps = fpsN / fpsT; fpsN = fpsT = 0; if (fps < 50) { fast = 0; if (++slow > 1 && quality > .7) { quality = Math.max(.7, quality - .2); slow = 0; resize(); } } else slow = 0; }
@@ -498,7 +532,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, capture = fa
     advance(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { opening -= DT; readPage(); step(); } render(); },
     mask() { render(1); const w = canvas.width, h = canvas.height, b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); const k = 4, W2 = w / k | 0, H2 = h / k | 0; let r = '';
       for (let yy = 0; yy < H2; yy++) for (let xx = 0; xx < W2; xx++) r += b[((h - 1 - yy * k - 2) * w + xx * k + 2) * 4] > 127 ? 1 : 0; render(0); return { w: W2, h: H2, m: r, css: k / dpr }; },
-    open: v => { opening = v; }, hold: v => { hold = v; }, bodies() { const c = [...br].map((r, i) => ({ x: bx[i] | 0, y: by[i] | 0, r: r | 0, d: 0, n: 0 })); for (let i = 0; i < N; i++) { const b = c[own[i]]; b.n++; b.d += Math.hypot(x[i] - bx[own[i]], y[i] - by[own[i]]); } return c.map(b => [b.x, b.y, b.r, b.d / b.n | 0].join(' ')); }, stats() { let r = 0; for (let i = 0; i < N; i++) r += rho[i]; return { rho: r / N, pn, s, hr }; },
+    open: v => { opening = v; }, solid: e => solids.push(e), bare: v => { bare = v; }, hold: v => { hold = v; }, bodies() { const c = [...br].map((r, i) => ({ x: bx[i] | 0, y: by[i] | 0, r: r | 0, d: 0, n: 0 })); for (let i = 0; i < N; i++) { const b = c[own[i]]; b.n++; b.d += Math.hypot(x[i] - bx[own[i]], y[i] - by[own[i]]); } return c.map(b => [b.x, b.y, b.r, b.d / b.n | 0].join(' ')); }, stats() { let r = 0; for (let i = 0; i < N; i++) r += rho[i]; return { rho: r / N, pn, s, hr }; },
   }); else requestAnimationFrame(tick);
   window.__lava = api;
   return api;
