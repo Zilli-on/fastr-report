@@ -1,74 +1,25 @@
-# OG SPORTS v12: Übergabe (23.12.2026)
+# OG SPORTS v12: Stand und Übergabe (23.12.2026)
 
-Auftrag: `AUFTRAG-v12-Lavalampe-2026-12-23.md` (lokal bei der Leitstelle). Kriterien: `docs/V12_ABNAHME.md`, vor dem Bau
-committet und unverändert. Der erste Lauf endete an der Kontextgrenze **vor** dem Seitenbau.
+v12 ist gebaut, abgenommen und auf der Vorschau. Konzept und Technik: `V12_LAVA.md`. Messwerte und Blindnoten: `V12_ABNAHME.md`.
 
-## Stand
+- **Vorschau:** https://og-sports-preview.fdambock.workers.dev (noindex)
+- **Worker-Ordner:** `C:/Users/Fabien/og-sports-sources/worker-v12/`. Zurück auf v11: `site-before-v12` nach `site` kopieren und
+  `npx wrangler deploy`. `D:/TAGESFABRIK/og-rc22/worker` ist nur noch Altbestand.
+- **Filme:** `C:/Users/Fabien/og-sports-sources/v12-videos/` (30 Bilder/s, in Simulationszeit gerendert: sie zeigen die
+  Bewegung, nicht die Bildrate). Überblick: `docs/qa/v12/filme-final.jpg`.
 
-| Teil | Stand |
-|---|---|
-| Recherche | `docs/V12_RESEARCH.md` (Seitentests durch einen Unteragenten, Technikentscheidung am Ende) |
-| Masse | `site/lava.js` läuft als Prototyp, **noch nicht in `index.html` eingebunden** |
-| Seite v12 | **nicht begonnen**, die Seite ist weiterhin v11 |
-| Abnahme A1–A9, B2–B5, Blindurteil | **nicht gemessen** |
-| Vorschau-Worker | **unverändert v11**, nichts ausgeliefert, noch keine Sicherung nötig gewesen |
+## Offen
 
-Bild des Stands: `docs/qa/v12/masse-stand1.jpg` (Reihe 1: Logo löst sich auf · Reihe 2: frei, Maus gleitet durch ·
-Reihe 3: 0,8 s danach, 2,5 s danach, Tippen).
+1. Auf einem echten iPhone ansehen (Safari, Finger, Wärme). Bisher nur Chrome mit Drosselung.
+2. Sehr schnelles Kreisen zerreißt die Masse in flache Streifen (größter Abzug im Blindurteil).
+3. Handy: In einem von fünf Versuchen füllte sich die Lücke nicht binnen 6 s.
+4. Beim schnellen Scrollen liegt kurz Masse hinter den Worten. Sie wird dort abgedunkelt, die Worte bleiben lesbar.
+5. Nicht mehr geladene Dateien aus v7 bis v11 (`film.js`, `liquid.js`, `mercury.js`, `assets/v7`, `assets/v11`) liegen noch in `site/`.
 
 ## Warum v8–v11 keinen Spaß machten
 
 Die Masse war immer das Logo. Lesbarkeit verbot große Verformung, also blieb nur Wackeln, und jede Prüfrunde nannte es
 „Chromschlauch“. v12 dreht das um: Normal ist die freie Lampe, das Zeichen ist der seltene Moment.
-
-## Technik von `lava.js` (eigener Code, keine Bibliothek)
-
-- **CPU:** Teilchenfluid mit doppelter Dichte-Relaxation (nach Clavet 2005), 2400 Teilchen (Handy 1150), 60 Schritte/s.
-  Fäden, Risse und Zusammenfließen entstehen in der Simulation.
-- **14 Körper** mit eigener Bahn. `home(kind, i, o)` legt je Szene fest, wohin sie wollen. Fertig geschrieben:
-  `lamp`, `connect` (drei Massen tauschen Materie), `run` (Rudel, Lime), `seen` (Ring öffnet sich), `mark` (Logo).
-  **Nur `lamp` und das Auflösen des Logos sind bisher im Bild geprüft.**
-- **Entscheidende Lehre:** Teilchen tauschen den Körper, wenn beide dadurch näher ans Ziel kommen. Ohne diesen Tausch
-  verklumpt alles zu einem Fladen, weil sich die Teilchen gegenseitig blockieren.
-- **GPU:** Teilchen → kleines Feld (1/3 Auflösung) → Unschärfekette als Kuppelhöhe → ein Schattierungspass.
-- **Logo:** Distanzfeld und Sitzplätze aus dem offiziellen `<img>` (`og-mark-white.svg`), nie nachgezeichnet. Etwa die
-  Hälfte der Masse sitzt im Zeichen, dabei wird die Farbe weiß.
-- **Eingabe:** Maus und Finger teilen die Masse und machen sie heiß. Tippen löst einen Stoßring aus. Scrollen schwappt.
-- **Worte sind fest:** Elemente in `solids` verdrängen die Masse (Lesbarkeit, B4). Noch ungeprüft.
-
-## Gemessen (nur die Masse, 1440×900, 20 s mit bewegter Maus, Chrome headless)
-
-| Grafik | Mittel | 5-%-Perzentil | schlechtestes Bild | Pixelverhältnis |
-|---|---|---|---|---|
-| Intel HD 530 | 59,3 fps | 58,8 | 66,8 ms | 1 |
-| GTX 970 | 59,8 fps | 59,2 | 49,7 ms | 1 |
-
-Gemessen vor der letzten Farbänderung (nur Konstanten im Shader). Mit der ganzen Seite neu messen.
-
-## Nächste Schritte
-
-1. **Masse fertig machen.**
-   - Die drei mittleren Körper kleben noch oft zusammen: mehr Abstand, Mitte leeren (A1).
-   - Heiße Stellen sind zu flächig weiß: `pow(heat, 4.)` und Weißanteil senken, Adern statt Flächen.
-   - Die Kante trägt einen gleichmäßigen Saum und wirkt dort wie ein Aufkleber.
-   - Beim Auflösen des Logos wirken die Reste oben und unten krümelig (`mark` zum Start, zu kleine Stücke).
-   - Danach A1–A9 messen. `window.__lava.mask()` liefert mit `?capture` die Silhouette.
-2. **Seite bauen**, Texte nur aus v11 und v7 (`git show 76ca902:og-sports/site/index.html`):
-
-   | Abschnitt | Text | Szene |
-   |---|---|---|
-   | Start | Own Greatness. | Logo löst sich → `lamp` |
-   | Verbindung | Die richtigen Menschen, die richtigen Marken, die richtigen Sportler. | `connect` |
-   | FASTR | Wir laufen schnell. Und zusammen. | `run`, Lime |
-   | Sportler | Gesehen werden. | `seen` |
-   | Du | Sportler, Marke oder einfach dabei? + Kontakt-Dialog, Impressum | `mark` |
-
-   Aufruf: `start({ canvas, scenes: [{ el, kind, mark }], solids, onFirst, capture })`. Das SVG bleibt erste Malung (LCP).
-   Reduced Motion und ohne WebGL: vorgerendertes Standbild, `lava.js` gar nicht laden.
-3. **Tests** in `tests/site.test.mjs` auf v12 umstellen (sie prüfen noch Film und `mercury.js`), Garantien behalten.
-4. **Abnahme** nach `V12_ABNAHME.md`, Videos, Blindurteil (höchstens 4 Runden).
-5. **Ausliefern:** Worker-Ordner von `D:/TAGESFABRIK/og-rc22/worker` (nur lesen) nach
-   `C:/Users/Fabien/og-sports-sources/worker-v12/` kopieren, v11 dort als `site-before-v12` sichern, dann deployen.
 
 ## Werkzeuge (`scripts/v12/`)
 
@@ -77,3 +28,8 @@ Gemessen vor der letzten Farbänderung (nur Konstanten im Shader). Mit der ganze
 - `<venv>/python -B fps.py http://127.0.0.1:47123/proto intel|nvidia [scroll]` → Bildrate. Bogen plus
   beide Grafikkarten dauern zusammen über 2 Minuten, also im Hintergrund starten.
 - venv: `D:/TAGESFABRIK/og-rc22/venv/Scripts/python.exe`, mit `-B`, damit auf D: nichts geschrieben wird.
+- `masse.py`, `seite.py`, `fps.py … scroll` → Abnahme. `cast.py` → Bildfolge in Echtzeit, auch für Referenzseiten.
+- `page.py` alle Abschnitte · `scene.py` eine Szene (`/proto?capture&kind=run`) · `quiet.py` ruhige Fassung · `stills.py`
+  Standbilder · `video.py` Filme.
+- Falle: Endet ein Ausdruck in `page.evaluate` mit einer Funktion, ruft Playwright sie ohne Werte auf. `pointer(undefined)`
+  machte so drei Filme schwarz. Darum endet der Ring-Code mit `;1`.

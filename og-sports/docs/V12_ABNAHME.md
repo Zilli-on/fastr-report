@@ -37,3 +37,48 @@ Diese Datei wird vor der ersten Zeile Code committet und danach nur um Messwerte
 Je Runde ein frischer Agent (Modell fable). Er bekommt nur Fabis Wortlaut und Bildfolgen aus Videos: v12 und drei
 Referenzen, ohne Hinweis, welche Folge von uns ist. Noten 1–10 für Spaß, Textur, Lebendigkeit, Freiheit, Lesbarkeit.
 Ziel: je ≥ 8. Höchstens 4 Runden. Wird das Ziel verfehlt, steht hier, woran es liegt.
+
+---
+
+## Messwerte (Endstand, 23.12.2026)
+
+Masse mit angehaltener Simulationszeit aus der Silhouette (`scripts/v12/masse.py`), Seite im echten Lauf (`seite.py`, `fps.py`).
+
+| # | Ergebnis | Erfüllt |
+|---|---|---|
+| A1 | 1440×900: Median 6 Stücke, 22 Wechsel. 375×812: Median 4 bis 5, 21 bis 22 Wechsel (Stücke ab 600 px²) | ja |
+| A2 | 66 % (Handy 65 %) | ja |
+| A3 | kleinste Differenz 83 % (Handy 81 %) | ja |
+| A4 | acht Versuche 17 bis 58 ms | ja |
+| A5 | −100 % (Handy −77 bis −81 %) | ja |
+| A6 | 1,5 bis 1,6 s. Handy 1,7 bis 1,9 s, **ein Versuch von fünf füllte sich in 6 s nicht** | Desktop ja, Handy 4 von 5 |
+| A7 | Tippen ändert nach 0,35 s 37 % der Fläche. „Nach ≤ 4 s beruhigt“ nur im Film gesehen, nicht gemessen | teilweise gemessen |
+| A8 | höchstens 0,28 | ja |
+| A9 | 0,93 (Handy 0,90), löst sich und findet sich am Ende im Wechsel | ja |
+| B1 | mit Scrollen und Maus, live: HD 530 59,9 fps, GTX 970 59,7 fps | ja, siehe unten |
+| B2 | LCP live 0,62 bis 0,74 s, CLS 0, Masse nach 1,6 bis 2,5 s, danach 59,9 fps bei CPU 4× (PC-Grafik, kein echtes Handy) | ja |
+| B3 | 320/375/768/1440, Deutsch und Englisch: 0 px Überlauf, 0 Fehler | ja |
+| B4 | kleinster Wert 6,2 : 1, auch beim Ziehen über die Worte | ja |
+| B5 | Standbilder, alle Texte, `lava.js` nicht geladen (beide Fälle geprüft) | ja |
+| B6 | 24 von 24 Tests, Build grün | ja |
+
+A6 wird mit angehaltener Eigenbewegung der Lampe gemessen, weil sonst die Drift und nicht das Zufließen gemessen würde.
+A6 und A1 waren zwischendurch verfehlt (1,1 s, Median 3) und wurden an der Masse behoben, nicht an der Schwelle.
+
+**Aussetzer bei B1:** In 4 von 9 lokalen Läufen des Tages gab es einen einzelnen Stillstand von 0,7 bis 4,6 s, dadurch auf der GTX 970
+zweimal unter 50 fps im Mittel (43 und 46). Zu der Zeit stand die CPU durch andere Programme bei 100 %. In den Wiederholungen
+trat er nicht auf. Die Ursache ist nicht bewiesen.
+
+## Blindurteil (je Runde ein frischer Agent, Modell fable)
+
+| Runde | Spaß | Textur | Lebendigkeit | Freiheit | Lesbarkeit | Danach geändert |
+|---|---|---|---|---|---|---|
+| 1 | 8 | 7 | 9 | 8 | 8 | zweiter Farbton, rundere Körper, Lichtwelle beim Tippen |
+| 2 | 8 | 7 | 9 | 9 | 8 | Hauptmasse in der Mitte, mehr Oberflächenspannung, Weiß gedeckelt |
+| 3 | 7 | 7 | 8 | 8 | 7 | Mitte deutlich größer, Licht an der Hand, keine Reste am Textrand |
+| 4 | **8** | **8** | **9** | **9** | **8** | nur noch Rückfließzeit (A6) und sauberes Logo beim Start |
+
+Ziel erreicht in Runde 4. In allen vier Runden lag v12 vor Lusion, Lava Lamp 3D und Zero. Grenzen: Die Juroren sahen
+Bildfolgen, keine Bewegung, und nur den Startabschnitt. Eine Runde ist ein Urteil, zwischen den Runden schwankten auch die
+Noten der unveränderten Referenzen um 1 bis 2 Punkte. Größter verbliebener Abzug: Bei sehr schnellem Kreisen zerreißt die
+Masse in flache Streifen.

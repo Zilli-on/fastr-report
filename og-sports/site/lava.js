@@ -489,6 +489,7 @@ export function start({ canvas, scenes, solids, onFirst = () => {}, onLost = () 
     /* at the end the mark is a moment too: it stands, melts, and gathers again */
     if (target.kind === 'mark' && opening <= 0 && !bare) { if (stood >= 0) { stood = logo > .9 ? stood + DT : Math.max(0, stood - DT); if (stood > 9) stood = -6.5; } else { stood = Math.min(0, stood + DT); m = null; if (scene.k > .5 || !next) scene.to = 'lamp'; if (!next) scene.from = 'lamp'; } } else stood = 0;
     logoWant = !!(m && (opening > 0 || target.kind === 'mark') && m.bottom > 0 && m.top < H * .82);
+    if (opening > 0 && logoWant) { scene.from = scene.to = 'mark'; scene.k = 0; }      // nobody crosses the mark while it stands
     if (m && logoWant) logoBox = [m.left, m.top, m.width, m.width * markAspect];
     rects.length = 0; let group = null; const edge = q => { if (rects[q] < 90) rects[q] = -400; if (W - rects[q + 2] < 90) rects[q + 2] = W + 400; if (H - rects[q + 3] < 90) rects[q + 3] = H + 400; };   // no slivers squeezed between words and screen edge
                              // the words of one block are one obstacle: nothing gets stuck between two lines

@@ -3,7 +3,7 @@
 import math, os, subprocess, sys
 from playwright.sync_api import sync_playwright
 out, url = sys.argv[1:3]; only = sys.argv[3:]; os.makedirs(out, exist_ok=True)
-RING = "const r=document.createElement('div');r.id='ring';r.style.cssText='position:fixed;z-index:99;width:22px;height:22px;margin:-11px;border:2px solid #fff;border-radius:50%;pointer-events:none;left:-99px';document.body.append(r);window.__at=(x,y)=>{r.style.left=x+'px';r.style.top=y+'px';__lava.pointer(x,y)}"
+RING = "const r=document.createElement('div');r.id='ring';r.style.cssText='position:fixed;z-index:99;width:22px;height:22px;margin:-11px;border:2px solid #fff;border-radius:50%;pointer-events:none;left:-99px';document.body.append(r);window.__at=(x,y)=>{r.style.left=x+'px';r.style.top=y+'px';__lava.pointer(x,y)};1"
 smooth = lambda k: k * k * (3 - 2 * k)
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome", headless=True, args=["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"])
