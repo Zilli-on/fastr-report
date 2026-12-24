@@ -20,7 +20,7 @@ const SPLAT_F = `#version 300 es
 precision highp float; in vec2 c; flat in vec3 d; flat in vec4 m; flat in float K, L; layout(location=2) out vec4 o2; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 void main(){ float r = 1. - dot(c, c); if (r <= 0.) discard; float w = r * r * r * K; o0 = vec4(w, w * d.x, w * d.yz * .001); o1 = w * m; o2 = vec4(w * L); }`;
 
-/* fields → body. R: e, linear across the edge (0 = edge, 1 = as thick as the O's stroke), G heat, B 1 = matter of OG, 0 = of the small letters */
+/* fields → body. R: e, linear across the edge (0 = edge, 1 = as thick as the O's stroke), G heat, B 1 = matter of OG, 0 = of the small letters, A 1 = whole, 0 = torn */
 const RESOLVE_F = `#version 300 es
 precision highp float; in vec2 u; uniform sampler2D F, G, T, L, Q; uniform vec2 res, mean; uniform vec4 box; uniform float t; out vec4 o;
 const vec2 SZ = vec2(1276., 433.);
@@ -42,15 +42,16 @@ void main(){
   vec2 a = m / vec2(150., 120.);                                      /* slow lumps travel through the thick strokes */
   float sw = sin(a.x + 1.4 * sin(a.y * 1.1 + t * .43) + t * .52) + .7 * sin(a.x * 1.9 - a.y * 1.3 - t * .61 + sin(a.y * 2.1 + t * .3));
   el += step(-.4, el) * big * (.045 * sw * smoothstep(-.5, .2, el) + max(el, 0.) * .11 * sw);
-  el += (1. - big) * .030 * step(-.4, el);
+  el += big * .055 * step(-.4, el) + (1. - big) * .035 * step(-.4, el);
   /* boils: heavy matter is never an even tube */
   vec2 k = m / 40.; k += .9 * vec2(sin(k.y * .61 + t * .37), sin(k.x * .53 - t * .31)); k += .5 * vec2(sin(k.y * 1.3 - t * .44), cos(k.x * 1.1 + t * .39));
   float n = sin(k.x * .9 + t * .29) * sin(k.y * 1.05 - t * .53) + .45 * sin(k.x * 1.7 - k.y * 1.2 + t * .41);
   el += big * max(el, 0.) * .07 * n / (1. + .25 * n * n);
+  el *= el > 0. ? mix(.42, 1., big) : 1.;                          /* the small letters stay low and crisp */
   el *= mix(1., 1. + .55 * clamp(full - 1., -.6, 1.1), step(0., el));
   float whole = smin(el, (full - .40) * 1.5, .30), loose = (D - .27) * 1.35;
-  float c = (1. - smoothstep(.25, 1.05, var)) * (1. - smoothstep(.15, .62, texture(T, u).r * inv));      /* torn off, it forgets the letter and draws together, round and thick */
-  o = vec4(clamp(mix(loose, whole, c), -1., 1.7), f.g * inv, big, 0.);
+  float c = (1. - smoothstep(.16, .75, var)) * (1. - smoothstep(.10, .45, texture(T, u).r * inv));      /* torn off, it forgets the letter and draws together, round and thick */
+  o = vec4(clamp(mix(loose, whole, c), -1., 1.7), f.g * inv, big, c);
 }`;
 const DOWN_F = `#version 300 es
 precision highp float; in vec2 u; uniform sampler2D T; uniform float first; out vec4 o;
@@ -82,7 +83,7 @@ precision highp float; in vec2 u; out vec4 o;
 uniform sampler2D S, B, N; uniform vec2 res; uniform float t, cell, dpr, mask, Zh; uniform vec4 box, words[6]; uniform vec3 hand; uniform mat3 M;
 const vec3 AG = vec3(.945, .960, .985), LIME = vec3(.76, 1., .017);    /* sterling silver, a breath cool; the comet's light */
 vec2 uv(vec2 p){ return vec2(p.x, res.y - p.y) / res; }
-float hgt(float e){ return e > 0. ? Zh * pow(1. - exp(-1.3 * e), .5) * 1.16 : e * Zh * .5; }     /* full shoulders, a broad crown: a cast body, not a tube */
+float hgt(float e){ return e > 0. ? Zh * pow(1. - exp(-2.6 * e), .5) * 1.03 : e * Zh * .5; }     /* full shoulders, a broad crown: a cast body, not a tube */
 float H(vec2 p){ return hgt(textureLod(S, uv(p), 0.).r); }
 float smoothE(vec2 p){                                        /* B-spline: no lattice in the reflections */
   vec2 sz = vec2(textureSize(S, 0)), x = uv(p) * sz - .5, f = fract(x); x = floor(x);
@@ -93,42 +94,44 @@ float smoothE(vec2 p){                                        /* B-spline: no la
    window on the left, a narrow one on the right, a pale card on the floor, black flags in between. x right, y up, z to the viewer */
 float rect(vec2 p, vec2 c, vec2 h, float s){ vec2 k = smoothstep(h + s, h - s, abs(p - c)); return k.x * k.y; }
 vec3 studio(vec3 q, vec3 r, float s){                                       /* cool walls, slightly warm lamps: silver takes both */
-  vec3 L = vec3(.90, .97, 1.08) * mix(.008, .13, smoothstep(-.35, .95, r.y)); const vec3 W = vec3(1.03, 1., .95), K = vec3(.93, .985, 1.05);
-  if (r.y > .02) { vec2 p = q.xz + r.xz * (.80 - q.y) / r.y; L += W * rect(p, vec2(-.05, .40), vec2(1.25, .56), .08 + s) * (1.75 + .6 * p.y - .3 * p.x); }
-  else if (r.y < -.02) { vec2 p = q.xz + r.xz * (-.62 - q.y) / r.y; L += K * rect(p, vec2(.10, .50), vec2(1.1, .26), .14 + s) * .80; }
-  if (r.z > .02) { vec2 p = q.xy + r.xy * (1.25 - q.z) / r.z; L += K * rect(p, vec2(-.10, .74), vec2(1.5, .46), .52) * (.78 - .18 * p.x) + W * rect(p, vec2(-1.12, .25), vec2(.40, .60), .08 + s) * (1.35 + .4 * p.y) + K * rect(p, vec2(1.34, .18), vec2(.14, .80), .06 + s) * 1.1; }
-  else if (r.z < -.02) { vec2 p = q.xy + r.xy * (-1.1 - q.z) / r.z; L += K * (rect(p, vec2(.95, -.10), vec2(.34, .8), .15 + s) * .9 + rect(p, vec2(-1.1, .25), vec2(.25, .7), .15 + s) * .5); }
+  vec3 L = vec3(.92, .975, 1.06) * mix(.010, .12, smoothstep(-.40, .95, r.y)); const vec3 W = vec3(1.025, 1., .96), K = vec3(.94, .985, 1.04);
+  if (r.y > .02) { vec2 p = q.xz + r.xz * (.80 - q.y) / r.y; L += W * rect(p, vec2(-.05, .48), vec2(1.25, .80), .14 + s) * (1.55 - .42 * p.y - .24 * p.x); }
+  else if (r.y < -.02) { vec2 p = q.xz + r.xz * (-.62 - q.y) / r.y; L += K * rect(p, vec2(.10, .30), vec2(1.1, .24), .16 + s) * .58; }
+  /* the main light hangs large and soft in front, above the viewer: the crown of every stroke is its brightest place, the flanks fall off dark. That reads as full */
+  if (r.z > .02) { vec2 p = q.xy + r.xy * (1.25 - q.z) / r.z; L += W * rect(p, vec2(-.12, .56), vec2(1.45, .52), .40 + s) * (1.12 - .24 * p.x + .22 * p.y) + W * rect(p, vec2(-1.30, .10), vec2(.30, .66), .10 + s) * 1.15 + K * rect(p, vec2(1.42, .10), vec2(.13, .80), .08 + s) * .85; }
+  else if (r.z < -.02) { vec2 p = q.xy + r.xy * (-1.1 - q.z) / r.z; L += K * (rect(p, vec2(.95, -.10), vec2(.34, .8), .15 + s) * .8 + rect(p, vec2(-1.1, .25), vec2(.25, .7), .15 + s) * .5); }
   return L; }
 void main(){
   vec2 cp = vec2(u.x, 1. - u.y) * res, ctr = box.xy + box.zw * .5;
   if (mask > .5 && mask < 1.5) { o = vec4(vec3(step(0., texture(S, uv(cp)).r)), 1.); return; }
-  float U = box.z / 1156., cam = max(box.z * 1.4, 560.), Zm = Zh * 1.17;
+  float U = box.z / 1156., cam = max(box.z * 1.4, 560.), Zm = Zh * 1.05;
   vec3 rw = vec3(cp - ctr, -cam), ro = vec3(0., 0., cam) * M, rd = rw * M;     /* the ray, turned into the body's own space (y down, z to us) */
 
   /* the wall behind: near black, neutral, one wide soft spot; the body's shadow lies on it */
   float Zw = box.z * .105, tw = (cam + Zw) / cam; vec2 wp = rw.xy * tw, g = u - .5, sp0 = (wp + vec2(0., U * 40.)) / vec2(box.z * .78, box.z * .44);
   float vig = 1. - dot(g, g) * 1.1, spot = exp(-dot(sp0, sp0));
   float sh = texture(B, uv(ctr + wp + vec2(-.22, -.46) * Zw)).r, gl0 = texture(B, uv(ctr + wp)).r;
-  vec3 col = vec3(.0026, .0027, .0029) * vig * vig + vec3(.0118, .0122, .0130) * spot * (1. - .96 * (1. - .70 * smoothstep(222., 246., (wp.y - .46 * Zw + box.w * .5) / U)) * smoothstep(.12, .62, sh)) * (1. - .75 * smoothstep(.10, .9, gl0));
-  col *= 1. - .80 * smoothstep(.14, .70, texture(B, uv(ctr + wp + vec2(-.05, -.10) * Zw)).r);
+  float og = 1. - .9 * smoothstep(212., 238., (wp.y + box.w * .5) / U);          /* only OG throws a deep shadow; under the small letters it would read as a second word */
+  vec3 col = vec3(.0026, .0027, .0029) * vig * vig + vec3(.0118, .0122, .0130) * spot * (1. - .96 * (1. - .97 * smoothstep(206., 230., (wp.y - .46 * Zw + box.w * .5) / U)) * smoothstep(.12, .62, sh)) * (1. - .75 * og * smoothstep(.10, .9, gl0));
+  col *= 1. - .80 * og * smoothstep(.14, .70, texture(B, uv(ctr + wp + vec2(-.05, -.10) * Zw)).r);
   col += vec3(.0060, .0062, .0066) * exp(-3.2 * length((u - vec2(.5, -.12)) * vec2(.9, 1.35)));
   float grit = texture(N, gl_FragCoord.xy / 256. / dpr).b - .5;
 
   float t0 = (Zm - ro.z) / rd.z, t1 = (-Zm - ro.z) / rd.z; vec2 pa = ctr + ro.xy + rd.xy * t0, pb = ctr + ro.xy + rd.xy * t1, pm = (pa + pb) * .5;
   float hit = 0.; vec3 P = vec3(0.);
   if (texture(B, uv(pm)).r + texture(B, uv(pa)).r + texture(B, uv(pb)).r > .004) {
-    float lo = t0, hi = t1, ds = (t1 - t0) / 15., tt = t0;
-    for (int i = 0; i < 15; i++) { tt += ds; vec3 p = ro + rd * tt; if (abs(p.z) < H(ctr + p.xy)) { hit = 1.; hi = tt; lo = tt - ds; break; } }
+    float lo = t0, hi = t1, ds = (t1 - t0) / 22., tt = t0;
+    for (int i = 0; i < 22; i++) { tt += ds; vec3 p = ro + rd * tt; if (abs(p.z) < H(ctr + p.xy)) { hit = 1.; hi = tt; lo = tt - ds; break; } }
     if (hit > .5) { for (int i = 0; i < 6; i++) { float md = (lo + hi) * .5; vec3 p = ro + rd * md; if (abs(p.z) < H(ctr + p.xy)) hi = md; else lo = md; } P = ro + rd * hi; }
   }
   vec3 hp = vec3((hand.xy - ctr) * vec2(1., -1.), Zh * 1.9);                   /* the comet floats just in front of the silver */
   if (hit > .5) {
-    vec2 q = ctr + P.xy; float e = smoothE(q), ep = mix(cell * 1.6, max(cell * 3., box.z * .0062), smoothstep(.15, .75, e));      /* fine at the edge, wide on the crown: broad calm lights */
+    vec2 q = ctr + P.xy; float e = smoothE(q), ep = mix(cell * 1.6, max(cell * 3., box.z * mix(.0125, .0066, texture(S, uv(q)).a)), smoothstep(.10, .65, e));      /* fine at the edge, wide on the crown: broad calm lights */
     vec2 de = vec2(smoothE(q + vec2(ep, 0.)) - smoothE(q - vec2(ep, 0.)), smoothE(q + vec2(0., ep)) - smoothE(q - vec2(0., ep))) / (2. * ep);
-    float ex = exp(-1.3 * max(e, 0.)), sd = P.z < 0. ? -1. : 1.; vec2 sl = de * Zh * 1.16 * .65 * ex / sqrt(max(1. - ex, .012));
+    float ex = exp(-2.6 * max(e, 0.)), sd = P.z < 0. ? -1. : 1.; vec2 sl = de * Zh * 1.03 * 1.3 * ex / sqrt(max(1. - ex, .012));
     /* liquid: long slow ripples travel through the skin, livelier where it was just stirred */
-    vec3 s = texture(S, uv(q)).rgb; float stir = s.g; vec2 w = (q - ctr) / box.z * 9.; w += .8 * vec2(sin(w.y * .7 + t * .31), sin(w.x * .6 - t * .27));
-    vec2 mg = (vec2(cos(w.x * 1.1 + w.y * .5 + t * .43), cos(w.y * 1.3 - w.x * .4 - t * .37)) + .5 * vec2(cos(w.x * 2.3 - w.y * 1.1 - t * .59), cos(w.y * 2.1 + w.x * 1.2 + t * .51))) * (.018 + .10 * max(stir - .35, 0.));
+    vec4 s = texture(S, uv(q)); float stir = s.g; vec2 w = (q - ctr) / box.z * 9.; w += .8 * vec2(sin(w.y * .7 + t * .31), sin(w.x * .6 - t * .27));
+    vec2 mg = (vec2(cos(w.x * 1.1 + w.y * .5 + t * .43), cos(w.y * 1.3 - w.x * .4 - t * .37)) + .5 * vec2(cos(w.x * 2.3 - w.y * 1.1 - t * .59), cos(w.y * 2.1 + w.x * 1.2 + t * .51))) * (.016 + .05 * max(stir - .35, 0.));
     vec3 no = normalize(vec3(-sl - mg * smoothstep(0., .5, e), sd)), nb = (M * no) * vec3(1., -1., 1.);         /* world, y up: the lights stand still, the body turns */
     vec3 vw = normalize(vec3(-rw.xy, cam)) * vec3(1., -1., 1.), Pw = (M * P) * vec3(1., -1., 1.), at = Pw / box.z;
     float nv = clamp(dot(nb, vw), 0., 1.), fr = pow(1. - nv, 5.); vec3 r = reflect(-vw, nb), rb = (r * vec3(1., -1., 1.)) * M;
@@ -136,10 +139,10 @@ void main(){
     /* silver mirrors itself: where the reflected ray runs into the body, it shows its own dark flank instead of the lights */
     float self = 0.; { vec3 s0 = P + no * cell; float dl = Zh * .34; for (int i = 1; i <= 6; i++) { float a = dl * float(i) * (1. + .22 * float(i)); vec3 z = s0 + rb * a; self = max(self, (H(ctr + z.xy) - abs(z.z)) / (Zh * .17 * float(i) + 1.)); } self = clamp(self, 0., 1.); }
     float tiny = 1. - s.b;                    /* the small letters: they must be read */
-    vec3 sharp = studio(at, r, .0), satin = studio(at, normalize(r + nb * .55), .42);
-    vec3 L = mix(sharp, satin, .16); L = mix(L, .05 + satin * .30, self * .86);
+    vec3 sharp = studio(at, r, .02), satin = studio(at, normalize(r + nb * .55), .30);
+    vec3 L = mix(sharp, satin, .20); L = mix(L, .05 + satin * .30, self * .86);
     float thick = clamp(abs(P.z) / Zh, 0., 1.), ao = mix(.42, 1., smoothstep(.0, .55, thick)) * mix(.55, 1., smoothstep(-1., .3, P.z / Zh));
-    vec3 c = mix(AG, vec3(1.), fr) * L * mix(ao, 1., .35 + .65 * tiny); c += AG * tiny * (.20 + .34 * nv);
+    vec3 c = mix(AG, vec3(1.), fr) * L * mix(ao, 1., .35 + .65 * tiny); c += AG * tiny * (.20 + .42 * nv);
     /* the comet is a lamp: its own small reflection wanders over the silver, and a breath of its light lies around it */
     vec3 lv = hp - Pw; float ll = length(lv), al = dot(lv, r), d2 = al > 0. ? dot(lv, lv) - al * al : 1e9, R2 = box.z * box.z;
     c += mix(LIME, vec3(1.), .45) * hand.z * (exp(-d2 / (R2 * .00050)) * 1.5 + exp(-d2 / (R2 * .0045)) * .15) * (1. - self * .8) + LIME * hand.z * .10 * max(dot(nb, lv / ll), 0.) * exp(-ll * ll / (R2 * .012));
@@ -280,7 +283,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
   function place() {
     U = box[2] / LW; const t = time, a = hold || U === 1 && box[0] === PAD ? 0 : 1;
     const pull = pose.connect * (22 + 25 * Math.sin(t * 1.1)), lean = pose.run * .24, beat = pose.run * 11, br = 1 + pose.seen * .045 * Math.sin(t * .9);
-    for (let i = 0; i < N; i++) { const X0 = home[i * 2], Y0 = home[i * 2 + 1], k = a * (i < nBig ? .72 : .20);
+    for (let i = 0; i < N; i++) { const X0 = home[i * 2], Y0 = home[i * 2 + 1], k = a * (i < nBig ? .72 : .06);
       const X = 578 + (X0 - 578) * br + (X0 < 577 ? -pull : pull) * a - (Y0 - 156) * lean * a, Y = 156 + (Y0 - 156) * br + beat * a * Math.sin(X0 / 105 + t * 5.2) * (i < nBig ? 1 : .4);   // apart and together / leaning into the run / breathing
       fx[i] = box[0] + U * (X + k * 3.4 * (Math.sin(Y / 62 + t * .83) + .6 * Math.sin(X / 118 - t * .57)));
       fy[i] = box[1] + U * (Y + k * 4.6 * (Math.sin(X / 142 + t * .71) + .55 * Math.sin(X / 71 - t * .93 + Y / 90))); }
@@ -396,7 +399,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
     for (let i = 3; i >= 0; i--) { into(ups[i]); bind(p, 'T', src.tex, 0); bind(p, 'S', downs[i].tex, 1); gl.uniform2f(p.u('w'), ...wt[i]); draw(); src = ups[i]; }
     into(mask ? null : sceneT); p = P.shade; gl.useProgram(p.p); bind(p, 'S', surfT.tex, 0); bind(p, 'B', ups[0].tex, 1); bind(p, 'N', noise.tex, 2);
     words.fill(-999); words.set(rects.slice(0, 24));
-    gl.uniform2f(p.u('res'), W, H); gl.uniform1f(p.u('t'), time % 1000); gl.uniform1f(p.u('cell'), cell); gl.uniform1f(p.u('dpr'), dpr); gl.uniform1f(p.u('mask'), mask); gl.uniform1f(p.u('Zh'), box[2] * .068); gl.uniformMatrix3fv(p.u('M'), false, M);
+    gl.uniform2f(p.u('res'), W, H); gl.uniform1f(p.u('t'), time % 1000); gl.uniform1f(p.u('cell'), cell); gl.uniform1f(p.u('dpr'), dpr); gl.uniform1f(p.u('mask'), mask); gl.uniform1f(p.u('Zh'), box[2] * .074); gl.uniformMatrix3fv(p.u('M'), false, M);
     gl.uniform4f(p.u('box'), ...box); gl.uniform3f(p.u('hand'), ...lamp); gl.uniform4fv(p.u('words'), words); draw();
     if (mask) return;
     p = P.down; gl.useProgram(p.p); src = sceneT; for (let i = 0; i < 3; i++) { into(glow[i]); bind(p, 'T', src.tex, 0); gl.uniform1f(p.u('first'), i ? 0 : 2); draw(); src = glow[i]; }
