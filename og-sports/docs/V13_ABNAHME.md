@@ -58,9 +58,12 @@ Masse in Simulationszeit aus der Silhouette (`scripts/v13/masse.py`), Seite mit 
 | B4 | kleinster Wert 11,6 : 1 | ja |
 | B5 | beide Fassungen angesehen. Dabei gefunden und behoben: Das Standbild verdeckte am Desktop den Claim | ja |
 | B6 | 24 von 24 Tests, Build grün | ja |
-| B7 | noch offen, folgt nach der Auslieferung | offen |
+| B7 | live geprüft: Header `x-robots-tag: noindex, nofollow` und Meta `noindex,nofollow,noarchive` | ja |
 
 Handy gedrosselt (Slow 4G, CPU 4×, Zwischenstand Runde 3): LCP 0,75 bis 0,94 s, CLS 0, Masse nach 2,2 bis 2,5 s, danach 48 bis 51 fps.
+
+**Live (nach der Auslieferung):** alle 19 Dateien per SHA gleich, HD 530 54,5 und 59,3 fps, GTX 970 59,9 fps, LCP 0,62 bis 0,72 s. Der allererste
+Aufruf direkt nach dem Ausliefern kam in 30 s nicht bis zur Masse, danach 30 von 30 ohne Fehler. Ursache nicht bewiesen.
 
 A2 war im ersten Lauf mit 0,847 verfehlt. Geändert wurde die Masse (weniger Seegang), nicht die Schwelle.
 

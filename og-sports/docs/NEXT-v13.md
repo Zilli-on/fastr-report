@@ -7,6 +7,7 @@ v13 ist gebaut, gemessen und auf der Vorschau. Konzept und Technik: `V13_LOGO.md
   live geprüft). Zurück auf v12: dieselben Schritte mit `site-before-v13`.
 - **Ausliefern ohne `wrangler`:** `manifest.py <site>` → `assets-upload-session` → `hochladen.py <site> <jwt> <hashes>` → PUT des Skripts
   (alles in `worker-v13`, `hochladen.py` kennt dort auch webp, ico, glb, webmanifest).
+- Der Worker-Ordner enthält nur die 19 Dateien, die v13 lädt, nicht das ganze `site/`.
 - **Bildfolgen:** `docs/qa/v13/`
 
 ## Offen, nach Wirkung
