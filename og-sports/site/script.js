@@ -1,4 +1,4 @@
-/* OG SPORTS v13 — progressive enhancement only. Without JS all words, the logo and the legal notice stay visible. */
+/* OG SPORTS v14 — progressive enhancement only. Without JS all words, the logo and the legal notice stay visible. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -22,30 +22,42 @@
   }
   languageButton.addEventListener('click', () => translate(lang === 'de' ? 'en' : 'de'));
 
-  /* v13 — the liquid logo (lava.js, own WebGL 2 code). It loads after the page, so the SVG mark and the words are the first
-     paint. Reduced motion or no WebGL 2: a rendered still of the same logo takes its place, and lava.js is never loaded. */
+  /* v14 — the liquid silver logo (lava.js, own WebGL 2 code) and the FASTR comet as the pointer (comet.js). They load after the
+     page, so the SVG mark and the words are the first paint. Reduced motion or no WebGL 2: a rendered still of the same logo
+     takes its place, the normal mouse pointer stays, and neither file is ever loaded. */
   const mark = document.querySelector('.hero .mark-img');
   function stills() {
     root.classList.remove('lava-on');
     if (document.querySelector('.still')) return;
     for (const el of document.querySelectorAll('.hero .mark, .you .mark')) {
       const img = new Image(); img.alt = ''; img.className = 'still'; img.decoding = 'async';
-      img.onload = () => root.classList.add('stills'); img.src = 'assets/v13/logo.webp'; el.append(img);
+      img.onload = () => root.classList.add('stills'); img.src = 'assets/v14/logo.webp'; el.append(img);
     }
   }
   const webgl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
   if (reduced.matches || !webgl2) stills();
   else {
-    const boot = () => import('./lava.js').then(m => {
+    const wait = ms => new Promise(done => setTimeout(done, ms)), capture = /[?&]capture\b/.test(location.search);
+    let begun = false, pointer = null;
+    const boot = m => {
+      if (begun) return; begun = true;
       const on = m.start({
         canvas: document.getElementById('lava-canvas'), logo: mark, solids: [...document.querySelectorAll('[data-solid]')],
         scenes: [...document.querySelectorAll('[data-lava]')].map(el => ({ el, kind: el.dataset.lava, mark: el.querySelector('.mark') })),
-        onFirst: () => root.classList.add('lava-on'), onLost: stills, capture: /[?&]capture\b/.test(location.search)
+        onFirst: () => root.classList.add('lava-on'), onLost: stills, capture,
+        onGuide: (x, y) => { if (x == null) pointer?.off(); else pointer?.move(x, y); }
       });
-      if (!on) stills();
-    }).catch(error => { console.warn('OG SPORTS lava unavailable, still shown', error); stills(); });
-    const ready = () => mark.decode().catch(() => {}).then(() => setTimeout(boot, 0));
-    if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true });
+      if (!on) { stills(); return; }
+      import('./comet.js').then(c => { pointer = c.comet({ capture }); }).catch(error => console.warn('OG SPORTS comet unavailable, normal pointer', error));
+    };
+    const failed = error => { console.warn('OG SPORTS lava unavailable, still shown', error); stills(); };
+    /* nothing here may wait forever: a hanging image, load event or file gets a second chance, then the still takes over */
+    const loaded = new Promise(done => { if (document.readyState === 'complete') done(); else addEventListener('load', done, { once: true }); });
+    Promise.race([loaded, wait(3000)]).then(() => Promise.race([mark.decode().catch(() => {}), wait(1000)])).then(() => {
+      import('./lava.js').then(boot).catch(failed);
+      wait(2500).then(() => { if (!begun) import('./lava.js?again').then(boot).catch(() => {}); });
+    });
+    wait(6500).then(() => { if (!root.classList.contains('lava-on')) stills(); });
   }
 
   /* Dialogs: contact (local draft) and legal notice. */

@@ -1,6 +1,6 @@
-/* OG SPORTS v13 — one stylesheet. v13 (Fabi 23.12.2026): the logo is the lava. A fixed canvas (lava.js) carries it, every .mark is a
+/* OG SPORTS v14 — one stylesheet. v14 (Fabi 24.12.2026): the logo is liquid silver, the pointer is the FASTR comet. A fixed canvas (lava.js) carries it, every .mark is a
    place it flows to, the words are real text. Without WebGL 2 or with reduced motion a rendered still takes its place.
-   One family, Archivo. Brand-kit colours only: lavender = OG, lime = FASTR and only there.
+   One family, Archivo. Brand-kit colours only: silver and neutral dark for the stage, lime = FASTR and only there.
 
    1 Fonts + tokens   2 Base   3 Stage + stills   4 Header   5 Parts   6 Footer   7 Dialogs   8 Motion   9 Responsive   10 Print */
 
@@ -29,7 +29,7 @@
 
 /* 2 ─ Base */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; height: 100%; }
+html { -webkit-text-size-adjust: 100%; height: 100%; overscroll-behavior-x: none; } /* a finger drawn across the silver must not turn into "back" */
 body {
   margin: 0; min-height: 100%; min-height: 100svh; display: grid; grid-template-rows: 1fr auto;
   color: var(--ink); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased;
@@ -48,13 +48,18 @@ h1, h2, h3, p { margin: 0; }
 .form-note { text-transform: none; letter-spacing: .01em; font-weight: 400; font-size: 13px; }
 
 /* 3 ─ Stage + stills */
-.stage { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 70% 60% at 50% 112%, rgba(111, 101, 146, .26), rgba(111, 101, 146, 0) 70%); }
+.stage { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 70% 60% at 50% 112%, rgba(150, 154, 160, .10), rgba(150, 154, 160, 0) 70%); }
 .stage canvas { display: block; width: 100%; height: 100%; opacity: 0; }
 .lava-on .stage canvas { opacity: 1; }
 .mark { display: block; position: relative; width: var(--mark-w); aspect-ratio: 1156 / 313; }
 .mark-img { width: 100%; }
 .lava-on .mark-img, .stills .mark-img { opacity: 0; }
 .still { position: absolute; left: -9%; top: -34%; width: 118%; max-width: none; pointer-events: none; }
+.lava-on .still { display: none; }
+/* the pointer: comet.js draws it into a layer of its own above everything, dialogs included; text fields keep the text cursor */
+.comet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; pointer-events: none; }
+.comet-on, .comet-on * { cursor: none !important; }
+.comet-on :is(textarea, input:not([type='radio'])) { cursor: text !important; }
 html:not(.lava-on) .part:not(.hero, .you) .mark { display: none; }
 html:not(.lava-on, .stills) .you .mark { display: none; }
 
@@ -68,7 +73,7 @@ html:not(.lava-on, .stills) .you .mark { display: none; }
 .brand img { width: 92px; filter: drop-shadow(0 0 10px rgba(10, 10, 10, .8)); }
 .header-actions { display: flex; gap: 22px; font-size: 14px; font-weight: 500; text-shadow: 0 0 10px rgba(10, 10, 10, .9), 0 0 3px rgba(10, 10, 10, .8); }
 .header-actions button { min-height: 44px; min-width: 44px; }
-.header-actions button:hover { text-decoration: underline; text-underline-offset: 5px; }
+.header-actions button:hover, .header-actions button:active { text-decoration: underline; text-underline-offset: 5px; }
 .language { display: inline-flex; gap: 5px; align-items: center; justify-content: center; opacity: .92; }
 .language span:not(.active) { opacity: .72; }
 
@@ -84,6 +89,7 @@ html:not(.lava-on, .stills) .you .mark { display: none; }
 }
 .pill span + span { white-space: pre; }
 .pill:hover { transform: scale(1.05); }
+.pill:active { transform: scale(.98); }
 .pill.lime { background: var(--lime); }
 .pill:focus-visible { outline-color: var(--paper); }
 
@@ -147,7 +153,10 @@ dialog::backdrop { background: rgba(10, 10, 10, .55); }
   padding: 8px 0; resize: vertical;
 }
 .form-line input:focus, .form-line textarea:focus { outline: none; box-shadow: 0 1px 0 var(--ink); }
-.button { justify-self: start; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--night); color: var(--paper); font-weight: 500; letter-spacing: .02em; }
+.button { transition: transform .25s var(--ease); justify-self: start; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--night); color: var(--paper); font-weight: 500; letter-spacing: .02em; }
+.button:hover { transform: scale(1.03); }
+.contact-types label:hover span { border-color: currentColor; }
+.close-button:hover span { height: 2px; }
 .contact-result { display: grid; gap: 12px; }
 .text-action { justify-self: start; border-bottom: 1px solid currentColor; min-height: 36px; font-weight: 500; }
 .draft-fallback { border: 1px solid var(--rule); padding: 12px; }
@@ -181,7 +190,7 @@ html:not(.js) #imprint-dialog .close-button, html:not(.js) .footer-links { displ
 
 /* 10 ─ Print */
 @media print {
-  .stage, .still, .mark:empty, .footer-links, .site-header { display: none; }
+  .stage, .comet, .still, .mark:empty, .footer-links, .site-header { display: none; }
   body { background: none; color: #0a0a0a; }
   .mark-img { opacity: 1 !important; filter: invert(1); }
 }

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { startServer } from '../scripts/serve.mjs';
 
+// v14 (24.12.2026, docs/V14_SILBER_KOMET.md): v13 in liquid silver, the pointer is the FASTR comet (comet.js).
 // v13 (24.12.2026, docs/V13_LOGO.md): the official OG SPORTS mark itself is the lava. lava.js (own particle fluid + WebGL 2)
 // keeps it as the resting shape; the claim under it is plain text. These tests pin the structure, the logo origin, the
 // fallbacks and the honesty rules. v7-v12 assets stay in the repo but are not loaded.
@@ -12,6 +13,7 @@ const root = new URL('../', import.meta.url);
 const html = await readFile(new URL('site/index.html', root), 'utf8');
 const js = await readFile(new URL('site/script.js', root), 'utf8');
 const lava = await readFile(new URL('site/lava.js', root), 'utf8');
+const comet = await readFile(new URL('site/comet.js', root), 'utf8');
 const css = await readFile(new URL('site/styles.css', root), 'utf8');
 const originals = JSON.parse(await readFile(new URL('tests/original-assets.json', root), 'utf8'));
 const main = html.split('<main id="main">')[1].split('</main>')[0];
@@ -53,19 +55,21 @@ test('the canvas is decoration only and the effect loads on demand', () => {
   assert.doesNotMatch(lava, /\bimport\b.*from/, 'no library');
 });
 
-test('reduced motion and no WebGL 2 get a rendered still and never load lava.js', async () => {
+test('reduced motion and no WebGL 2 get a rendered still, the normal pointer, and never load lava.js or comet.js', async () => {
   assert.match(js, /if \(reduced\.matches \|\| !webgl2\) stills\(\);\n  else \{/);
   assert.match(js, /onLost: stills/, 'a lost context falls back to the still');
-  const bytes = await readFile(new URL('site/assets/v13/logo.webp', root)); assert.ok(bytes.length < 120e3, `${bytes.length}`);
+  const bytes = await readFile(new URL('site/assets/v14/logo.webp', root)); assert.ok(bytes.length < 120e3, `${bytes.length}`);
   assert.match(css, /\.claim \{ position: relative; z-index: 1;/, 'the still reaches over the claim, the words stay in front');
 });
 
-test('the lava is lavender and lime belongs to FASTR only', () => {
+test('the mass is neutral silver and lime belongs to FASTR only', () => {
   assert.match(css, /--lime: #e3ff23/);
   assert.deepEqual([...css.matchAll(/([^\n{}]*)\{[^{}]*var\(--lime\)/g)].map(m => m[1].trim()), ['.pill.lime']);
   assert.equal((html.match(/class="pill lime"/g) || []).length, 1);
   assert.ok(html.split('data-lava="run"')[1].split('</section>')[0].includes('pill lime'));
-  assert.match(lava, /const LAV = /); assert.doesNotMatch(lava, /lime|e3ff23/i);
+  const silver = lava.match(/const vec3 AG = vec3\(([^)]+)\)/)[1].split(',').map(Number); assert.ok(Math.max(...silver) - Math.min(...silver) <= .05, 'no colour in the metal');
+  assert.doesNotMatch(lava, /LAV\b|pMid|pHot|violet|lavender/i, 'nothing violet is left'); assert.doesNotMatch(css, /111, 101, 146/);
+  for (const line of lava.split('\n')) if (/LIME/.test(line) && !/const vec3/.test(line)) assert.match(line, /hand\.z/, 'lime light only where the FASTR comet is');
 });
 
 test('the footer reaches contact and the legal notice; the legal notice stays reachable without JavaScript', () => {
@@ -80,11 +84,24 @@ test('the contact flow is labelled as a local draft and sends nothing', () => {
   const contact = html.split('id="contact-dialog"')[1].split('</dialog>')[0];
   assert.match(contact, /Nichts wird versendet oder gespeichert/);
   assert.doesNotMatch(contact, /\baction="/);
-  assert.doesNotMatch(js + lava, /fetch\(|XMLHttpRequest|sendBeacon/);
+  assert.doesNotMatch(js + lava + comet, /fetch\(|XMLHttpRequest|sendBeacon/);
+});
+
+test('v14: the comet replaces the mouse only where it can, text fields keep the text cursor', () => {
+  assert.match(js.split('else {')[1], /import\('\.\/comet\.js'\)/, 'only in the branch with motion and WebGL 2');
+  assert.match(css, /\.comet-on, \.comet-on \* \{ cursor: none !important; \}/);
+  assert.match(css, /\.comet-on :is\(textarea, input:not\(\[type='radio'\]\)\) \{ cursor: text !important; \}/);
+  assert.match(css, /\.comet \{[^}]*pointer-events: none;/);
+  assert.match(comet, /\(hover: hover\) and \(pointer: fine\)/); assert.match(comet, /aria-hidden/); assert.doesNotMatch(comet, /\bimport\b.*from/);
+});
+
+test('v14: nothing waits forever for the mass, the still takes over', () => {
+  assert.match(js, /wait\(6500\)\.then\(\(\) => \{ if \(!root\.classList\.contains\('lava-on'\)\) stills\(\); \}\)/);
 });
 
 test('browser JavaScript is syntactically valid', () => {
   assert.doesNotThrow(() => new Script(js));
+  assert.doesNotThrow(() => new Script(comet.replace(/^export /m, ''), { filename: 'comet.js' }));
   assert.doesNotThrow(() => new Script(lava.replace(/^export /m, ''), { filename: 'lava.js' }));
 });
 

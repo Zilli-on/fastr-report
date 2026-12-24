@@ -1,5 +1,5 @@
-/* OG SPORTS v13 — the liquid logo (own WebGL 2 code, no library, docs/V13_LOGO.md).
-   One heavy mass of lava whose resting shape is the official mark. A particle fluid on the CPU (viscosity and pressure after
+/* OG SPORTS v14 — the liquid logo in silver (own WebGL 2 code, no library, docs/V13_LOGO.md, docs/V14_SILBER_KOMET.md).
+   One heavy mass of liquid silver whose resting shape is the official mark. A particle fluid on the CPU (viscosity and pressure after
    Clavet et al. 2005, own implementation) carries it; every grain knows its seat in the mark. On the GPU the grains' offsets
    from their seats are averaged into a field, and the mark — read from the official SVG, never redrawn — is looked up through
    that field: it bends and wobbles with the matter and stays sharp. Where the grains have parted there is no density, so the
@@ -20,35 +20,41 @@ const SPLAT_F = `#version 300 es
 precision highp float; in vec2 c; flat in vec3 d; flat in vec4 m; flat in float K, L; layout(location=2) out vec4 o2; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 void main(){ float r = 1. - dot(c, c); if (r <= 0.) discard; float w = r * r * r * K; o0 = vec4(w, w * d.x, w * d.yz * .001); o1 = w * m; o2 = vec4(w * L); }`;
 
-/* fields → body. R: e, linear across the edge (0 = edge, 1 = as thick as the O's stroke), G heat, BA velocity */
+/* fields → body. R: e, linear across the edge (0 = edge, 1 = as thick as the O's stroke), G heat, B 1 = matter of OG, 0 = of the small letters */
 const RESOLVE_F = `#version 300 es
 precision highp float; in vec2 u; uniform sampler2D F, G, T, L, Q; uniform vec2 res, mean; uniform vec4 box; uniform float t; out vec4 o;
 const vec2 SZ = vec2(1276., 433.);
 float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+vec4 soft(sampler2D X, vec2 p){                                          /* B-spline: silver would show the kinks of a plain lookup */
+  vec2 sz = vec2(textureSize(X, 0)), x = p * sz - .5, f = fract(x); x = floor(x);
+  vec2 f2 = f * f, f3 = f2 * f, w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., a = w0 + w1, b = 1. - a;
+  vec2 A = (x - .5 + w1 / a) / sz, C = (x + 1.5 + w3 / b) / sz;
+  return (texture(X, A) * a.x + texture(X, vec2(C.x, A.y)) * b.x) * a.y + (texture(X, vec2(A.x, C.y)) * a.x + texture(X, C) * b.x) * b.y; }
 void main(){
-  vec4 f = texture(F, u), g = texture(G, u); float D = f.r;
+  vec4 f = texture(F, u); if (f.r < .008) { o = vec4(-1., 0., 0., 0.); return; }
+  f = soft(F, u); vec4 g = soft(G, u); float D = f.r;
   if (D < .012) { o = vec4(-1., 0., 0., 0.); return; }
   float inv = 1. / D, U = box.z / 1156., sg = g.w * inv; vec2 of = g.xy * inv;
   float var = max(0., g.z * inv - dot(of, of) / (sg * sg));          /* do the grains here agree on where they belong? */
   vec2 p = vec2(u.x, 1. - u.y) * res, m = (p - box.xy) / U - of - mean, q = (m + 60.) / SZ;
-  float el = texture(L, q).r, D0 = texture(Q, vec2(q.x, 1. - q.y)).r, big = smoothstep(9., 20., sg);
+  float el = soft(L, q).r, D0 = soft(Q, vec2(q.x, 1. - q.y)).r, big = smoothstep(9., 20., sg);
   float full = D / max(D0, .09);                                      /* 1 = as full as at rest, 0 = parted */
   vec2 a = m / vec2(150., 120.);                                      /* slow lumps travel through the thick strokes */
   float sw = sin(a.x + 1.4 * sin(a.y * 1.1 + t * .43) + t * .52) + .7 * sin(a.x * 1.9 - a.y * 1.3 - t * .61 + sin(a.y * 2.1 + t * .3));
-  el += step(-.4, el) * big * (.045 * sw * smoothstep(-.5, .2, el) + max(el, 0.) * .22 * sw);
+  el += step(-.4, el) * big * (.045 * sw * smoothstep(-.5, .2, el) + max(el, 0.) * .11 * sw);
   el += (1. - big) * .030 * step(-.4, el);
   /* boils: heavy matter is never an even tube */
   vec2 k = m / 40.; k += .9 * vec2(sin(k.y * .61 + t * .37), sin(k.x * .53 - t * .31)); k += .5 * vec2(sin(k.y * 1.3 - t * .44), cos(k.x * 1.1 + t * .39));
   float n = sin(k.x * .9 + t * .29) * sin(k.y * 1.05 - t * .53) + .45 * sin(k.x * 1.7 - k.y * 1.2 + t * .41);
-  el += big * max(el, 0.) * .46 * n / (1. + .25 * n * n);
+  el += big * max(el, 0.) * .07 * n / (1. + .25 * n * n);
   el *= mix(1., 1. + .55 * clamp(full - 1., -.6, 1.1), step(0., el));
   float whole = smin(el, (full - .40) * 1.5, .30), loose = (D - .27) * 1.35;
   float c = (1. - smoothstep(.25, 1.05, var)) * (1. - smoothstep(.15, .62, texture(T, u).r * inv));      /* torn off, it forgets the letter and draws together, round and thick */
-  o = vec4(clamp(mix(loose, whole, c), -1., 1.7), f.g * inv, f.ba * inv);
+  o = vec4(clamp(mix(loose, whole, c), -1., 1.7), f.g * inv, big, 0.);
 }`;
 const DOWN_F = `#version 300 es
 precision highp float; in vec2 u; uniform sampler2D T; uniform float first; out vec4 o;
-vec4 s(vec2 p){ vec4 t = texture(T, p); if (first > 1.5) { vec3 c = t.rgb * t.rgb; return vec4(c * smoothstep(.16, .75, dot(c, vec3(.3, .4, .3))), 1.); }
+vec4 s(vec2 p){ vec4 t = texture(T, p); if (first > 1.5) { vec3 c = t.rgb * t.rgb; return vec4(c * smoothstep(.45, .95, dot(c, vec3(.3, .4, .3))), 1.); }
   if (first > .5) { float c = smoothstep(-.02, .10, t.r); return vec4(c, c * t.g, t.ba); } return t; }
 void main(){ vec2 h = .5 / vec2(textureSize(T, 0));
   o = s(u) * .5 + (s(u + h * vec2(2, 2)) + s(u + h * vec2(-2, 2)) + s(u + h * vec2(2, -2)) + s(u - h * 2.)) * .125; }`;
@@ -73,46 +79,39 @@ void main(){
 
 const SHADE_F = `#version 300 es
 precision highp float; in vec2 u; out vec4 o;
-uniform sampler2D S, B, N; uniform vec2 res; uniform float t, cell, dpr, mask, Zh; uniform vec4 box, words[6]; uniform vec3 hand, pDeep, pMid, pHot; uniform mat3 M;
+uniform sampler2D S, B, N; uniform vec2 res; uniform float t, cell, dpr, mask, Zh; uniform vec4 box, words[6]; uniform vec3 hand; uniform mat3 M;
+const vec3 AG = vec3(.945, .960, .985), LIME = vec3(.76, 1., .017);    /* sterling silver, a breath cool; the comet's light */
 vec2 uv(vec2 p){ return vec2(p.x, res.y - p.y) / res; }
-float hgt(float e){ return e > 0. ? Zh * pow(e, .47) : e * Zh * .5; }
-float H(vec2 p){ return hgt(texture(S, uv(p)).r); }
+float hgt(float e){ return e > 0. ? Zh * pow(1. - exp(-1.3 * e), .5) * 1.16 : e * Zh * .5; }     /* full shoulders, a broad crown: a cast body, not a tube */
+float H(vec2 p){ return hgt(textureLod(S, uv(p), 0.).r); }
 float smoothE(vec2 p){                                        /* B-spline: no lattice in the reflections */
   vec2 sz = vec2(textureSize(S, 0)), x = uv(p) * sz - .5, f = fract(x); x = floor(x);
   vec2 f2 = f * f, f3 = f2 * f, w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., w2 = 1. - w0 - w1 - w3;
   vec2 a = w0 + w1, b = w2 + w3, A = (x - .5 + w1 / a) / sz, C = (x + 1.5 + w3 / b) / sz;
-  return (texture(S, A).r * a.x + texture(S, vec2(C.x, A.y)).r * b.x) * a.y + (texture(S, vec2(A.x, C.y)).r * a.x + texture(S, C).r * b.x) * b.y; }
-/* the room it reflects: black, one tall soft window left, a ceiling, a violet lamp low on the right */
-vec3 room(vec3 r, vec2 o){
-  r.xy += o * vec2(.42, .30);
-  float win = smoothstep(.10, .0, abs(r.x + .46 + r.y * .10) - .085) * smoothstep(.46, .06, abs(r.y - .26));
-  float strip = smoothstep(.17, .03, abs(r.y - .58 - .05 * r.x)) * smoothstep(1., .55, abs(r.x + .05)), strip2 = smoothstep(.16, .0, abs(r.y + .52)) * smoothstep(.95, .3, abs(r.x - .1));
-  float top = smoothstep(.45, 1., r.y) * .34;
-  float low = smoothstep(.62, .05, length((r.xy - vec2(.62, -.50)) * vec2(1., .9)));
-  float cool = smoothstep(.5, .0, length(r.xy - vec2(-.80, -.28)));
-  return vec3(1.) * (win * 1.5 + strip * 2.7 + top) + pMid * strip2 * 1.5 + pMid * low * 1.5 + mix(pMid, vec3(.20, .30, 1.), .55) * cool * .42 + vec3(.010); }
-float sm(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
-float far(vec2 p){                                            /* a second layer far behind, out of focus */
-  float m = 9.; for (int i = 0; i < 5; i++) { float f = float(i); vec2 c = vec2(sin(t * (.050 + .011 * f) + f * 2.4) * .95, sin(t * (.071 - .009 * f) + f * 4.1) * .62);
-    m = sm(m, length(p - c) - (.10 + .045 * sin(f * 5.3)), .20); }
-  return m; }
+  return (textureLod(S, A, 0.).r * a.x + textureLod(S, vec2(C.x, A.y), 0.).r * b.x) * a.y + (textureLod(S, vec2(A.x, C.y), 0.).r * a.x + textureLod(S, C, 0.).r * b.x) * b.y; }
+/* the studio it stands in, a real room with walls, so reflections slide over the body as it turns: a wide soft box overhead, a tall
+   window on the left, a narrow one on the right, a pale card on the floor, black flags in between. x right, y up, z to the viewer */
+float rect(vec2 p, vec2 c, vec2 h, float s){ vec2 k = smoothstep(h + s, h - s, abs(p - c)); return k.x * k.y; }
+vec3 studio(vec3 q, vec3 r, float s){                                       /* cool walls, slightly warm lamps: silver takes both */
+  vec3 L = vec3(.90, .97, 1.08) * mix(.008, .13, smoothstep(-.35, .95, r.y)); const vec3 W = vec3(1.03, 1., .95), K = vec3(.93, .985, 1.05);
+  if (r.y > .02) { vec2 p = q.xz + r.xz * (.80 - q.y) / r.y; L += W * rect(p, vec2(-.05, .40), vec2(1.25, .56), .08 + s) * (1.75 + .6 * p.y - .3 * p.x); }
+  else if (r.y < -.02) { vec2 p = q.xz + r.xz * (-.62 - q.y) / r.y; L += K * rect(p, vec2(.10, .50), vec2(1.1, .26), .14 + s) * .80; }
+  if (r.z > .02) { vec2 p = q.xy + r.xy * (1.25 - q.z) / r.z; L += K * rect(p, vec2(-.10, .74), vec2(1.5, .46), .52) * (.78 - .18 * p.x) + W * rect(p, vec2(-1.12, .25), vec2(.40, .60), .08 + s) * (1.35 + .4 * p.y) + K * rect(p, vec2(1.34, .18), vec2(.14, .80), .06 + s) * 1.1; }
+  else if (r.z < -.02) { vec2 p = q.xy + r.xy * (-1.1 - q.z) / r.z; L += K * (rect(p, vec2(.95, -.10), vec2(.34, .8), .15 + s) * .9 + rect(p, vec2(-1.1, .25), vec2(.25, .7), .15 + s) * .5); }
+  return L; }
 void main(){
-  vec2 cp = vec2(u.x, 1. - u.y) * res, ctr = box.xy + box.zw * .5, asp = vec2(res.x / res.y, 1.);
-  if (mask > .5) { o = vec4(vec3(step(0., texture(S, uv(cp)).r)), 1.); return; }
-  float U = box.z / 1156., cam = max(box.z * 1.4, 560.), Zm = Zh * 1.34;
+  vec2 cp = vec2(u.x, 1. - u.y) * res, ctr = box.xy + box.zw * .5;
+  if (mask > .5 && mask < 1.5) { o = vec4(vec3(step(0., texture(S, uv(cp)).r)), 1.); return; }
+  float U = box.z / 1156., cam = max(box.z * 1.4, 560.), Zm = Zh * 1.17;
   vec3 rw = vec3(cp - ctr, -cam), ro = vec3(0., 0., cam) * M, rd = rw * M;     /* the ray, turned into the body's own space (y down, z to us) */
 
-  /* the wall behind: dark, one soft spot, the body's shadow and its glow lie on it */
-  float Zw = box.z * .105, tw = (cam + Zw) / cam; vec2 wp = rw.xy * tw;
-  vec2 g = u - .5; float vig = 1. - dot(g, g) * 1.1;
-  float spot = exp(-dot((wp + vec2(0., U * 40.)) / vec2(box.z * .72, box.z * .40), (wp + vec2(0., U * 40.)) / vec2(box.z * .72, box.z * .40)));
-  vec4 sh = texture(B, uv(ctr + wp + vec2(-.24, -.36) * Zw)), gl0 = texture(B, uv(ctr + wp));
-  vec3 col = vec3(.0046, .0042, .0060) * vig * vig + (vec3(.0040, .0032, .0070) + pMid * .005) * spot * (1. - .92 * smoothstep(.16, .75, sh.r)) * (1. - .75 * smoothstep(.10, .9, gl0.r));
-  col *= 1. - .62 * smoothstep(.22, .85, texture(B, uv(ctr + wp + vec2(-.05, -.10) * Zw)).r);
-  col += pMid * gl0.g * gl0.g * .30;
-  col += pMid * .030 * exp(-3.2 * length((u - vec2(.5, -.12)) * vec2(.9, 1.35)));
-  { vec2 fp = (u - .5) * asp * 1.25 + M[2].xy * vec2(-.25, .25); float m = far(fp), f = smoothstep(.075, -.10, m), lo = smoothstep(.5, -.5, fp.y);
-    col += pMid * f * (.011 + .036 * lo) * (1. - .8 * spot); }
+  /* the wall behind: near black, neutral, one wide soft spot; the body's shadow lies on it */
+  float Zw = box.z * .105, tw = (cam + Zw) / cam; vec2 wp = rw.xy * tw, g = u - .5, sp0 = (wp + vec2(0., U * 40.)) / vec2(box.z * .78, box.z * .44);
+  float vig = 1. - dot(g, g) * 1.1, spot = exp(-dot(sp0, sp0));
+  float sh = texture(B, uv(ctr + wp + vec2(-.22, -.46) * Zw)).r, gl0 = texture(B, uv(ctr + wp)).r;
+  vec3 col = vec3(.0026, .0027, .0029) * vig * vig + vec3(.0118, .0122, .0130) * spot * (1. - .96 * (1. - .70 * smoothstep(222., 246., (wp.y - .46 * Zw + box.w * .5) / U)) * smoothstep(.12, .62, sh)) * (1. - .75 * smoothstep(.10, .9, gl0));
+  col *= 1. - .80 * smoothstep(.14, .70, texture(B, uv(ctr + wp + vec2(-.05, -.10) * Zw)).r);
+  col += vec3(.0060, .0062, .0066) * exp(-3.2 * length((u - vec2(.5, -.12)) * vec2(.9, 1.35)));
   float grit = texture(N, gl_FragCoord.xy / 256. / dpr).b - .5;
 
   float t0 = (Zm - ro.z) / rd.z, t1 = (-Zm - ro.z) / rd.z; vec2 pa = ctr + ro.xy + rd.xy * t0, pb = ctr + ro.xy + rd.xy * t1, pm = (pa + pb) * .5;
@@ -122,70 +121,34 @@ void main(){
     for (int i = 0; i < 15; i++) { tt += ds; vec3 p = ro + rd * tt; if (abs(p.z) < H(ctr + p.xy)) { hit = 1.; hi = tt; lo = tt - ds; break; } }
     if (hit > .5) { for (int i = 0; i < 6; i++) { float md = (lo + hi) * .5; vec3 p = ro + rd * md; if (abs(p.z) < H(ctr + p.xy)) hi = md; else lo = md; } P = ro + rd * hi; }
   }
+  vec3 hp = vec3((hand.xy - ctr) * vec2(1., -1.), Zh * 1.9);                   /* the comet floats just in front of the silver */
   if (hit > .5) {
-    vec2 q = ctr + P.xy; float ep = cell * 1.0;
-    float e = smoothE(q), hx = hgt(smoothE(q + vec2(ep, 0.))) - hgt(smoothE(q - vec2(ep, 0.))), hy = hgt(smoothE(q + vec2(0., ep))) - hgt(smoothE(q - vec2(0., ep)));
-    vec2 sl = vec2(hx, hy) / (2. * ep); float sd = P.z < 0. ? -1. : 1.;
-    vec3 no = normalize(vec3(-sl, sd)), nw = M * no, nb = nw * vec3(1., -1., 1.);         /* world, y up: the lights stand still, the body turns */
-    vec3 vw = normalize(vec3(-rw.xy, cam)) * vec3(1., -1., 1.);
-    vec4 blur = texture(B, uv(q));
-    vec2 inn = no.xy * (.010 + .022 * clamp(e, 0., 1.)) * box.z;             /* the look inside is bent: it reads as thickness */
-    vec4 s = texture(S, uv(q - inn * .5)); vec2 v = s.ba * 1000.;
-    float ph = t * .42, p1 = fract(ph), p2 = fract(ph + .5), wb = abs(p1 * 2. - 1.), sc = box.z * .52;
-    vec2 creep = vec2(sin(q.y / box.z * 9. + t * .21), .55 * cos(q.x / box.z * 7. - t * .17)) * box.z * .020;
-    vec2 w = (q - ctr - inn) / sc, fl = (v + creep) / sc / .42;
-    vec2 o1 = floor(ph) * vec2(.37, .61), o2 = floor(ph + .5) * vec2(.53, .29);
-    vec2 a1 = w - fl * (p1 - .5) + o1, a2 = w - fl * (p2 - .5) + o2;
-    vec3 n1 = mix(texture(N, a1).rgb, texture(N, a2).rgb, wb);
-    vec3 n2 = mix(texture(N, a1 * 2.7 + .3).rgb, texture(N, a2 * 2.7 + .3).rgb, wb);
-    vec2 k = vec2(1. / 512., 0.);
-    vec2 mg = mix(vec2(texture(N, a1 + k.xy).r, texture(N, a1 + k.yx).r), vec2(texture(N, a2 + k.xy).r, texture(N, a2 + k.yx).r), wb) - n1.r;
-    vec3 nm = normalize(nb + vec3(-mg.x, mg.y, 0.) * 11.);                    /* the matter under the wet coat: worked */
-    vec2 at = (cp - ctr) / box.z;
-    float nv = clamp(dot(nb, vw), 0., 1.), fr = .035 + .965 * pow(1. - nv, 5.);
+    vec2 q = ctr + P.xy; float e = smoothE(q), ep = mix(cell * 1.6, max(cell * 3., box.z * .0062), smoothstep(.15, .75, e));      /* fine at the edge, wide on the crown: broad calm lights */
+    vec2 de = vec2(smoothE(q + vec2(ep, 0.)) - smoothE(q - vec2(ep, 0.)), smoothE(q + vec2(0., ep)) - smoothE(q - vec2(0., ep))) / (2. * ep);
+    float ex = exp(-1.3 * max(e, 0.)), sd = P.z < 0. ? -1. : 1.; vec2 sl = de * Zh * 1.16 * .65 * ex / sqrt(max(1. - ex, .012));
+    /* liquid: long slow ripples travel through the skin, livelier where it was just stirred */
+    vec3 s = texture(S, uv(q)).rgb; float stir = s.g; vec2 w = (q - ctr) / box.z * 9.; w += .8 * vec2(sin(w.y * .7 + t * .31), sin(w.x * .6 - t * .27));
+    vec2 mg = (vec2(cos(w.x * 1.1 + w.y * .5 + t * .43), cos(w.y * 1.3 - w.x * .4 - t * .37)) + .5 * vec2(cos(w.x * 2.3 - w.y * 1.1 - t * .59), cos(w.y * 2.1 + w.x * 1.2 + t * .51))) * (.018 + .10 * max(stir - .35, 0.));
+    vec3 no = normalize(vec3(-sl - mg * smoothstep(0., .5, e), sd)), nb = (M * no) * vec3(1., -1., 1.);         /* world, y up: the lights stand still, the body turns */
+    vec3 vw = normalize(vec3(-rw.xy, cam)) * vec3(1., -1., 1.), Pw = (M * P) * vec3(1., -1., 1.), at = Pw / box.z;
+    float nv = clamp(dot(nb, vw), 0., 1.), fr = pow(1. - nv, 5.); vec3 r = reflect(-vw, nb), rb = (r * vec3(1., -1., 1.)) * M;
 
-    /* heat glows through; veins open and close; cool matter leans to indigo, warm matter to rose */
-    float heat = s.g, vein = smoothstep(.50, .95, n1.g + (heat - .5) * .55 + (n2.g - .5) * .28);
-    float core = smoothstep(.42, 1.10, heat + clamp(e, 0., 1.2) * .20 - (n1.r - .5) * 2.0);
-    float wire = smoothstep(.74, 1.02, n1.g + (n2.g - .5) * .30 + (heat - .5) * .30);
-    float warm = clamp(heat * .95 + (n1.r - .5) * 1.3 - .06 - .34 * nb.y, 0., 1.);
-    vec3 cMid = pMid * mix(vec3(.30, .78, 1.16), vec3(1.80, 1.0, .92), warm), cHot = pHot;
-    float glow = core * core * .40 * (.25 + 1.5 * n1.g) + vein * (.20 + heat * 1.05) * (.45 + .8 * n2.g) + wire * (.40 + heat * 1.4);
-    glow *= .30 + .70 * nv;
-    float thick = clamp(P.z / Zh, 0., 1.25), deep = exp(-1.15 * thick * thick * nv);                     /* light dies on its way through: dark and full in the middle, bright at the thin rim */
-    glow *= mix(.72, 1.25, deep); vec3 em = mix(pDeep, cMid, smoothstep(0., .62, glow)); em = mix(em, cHot, smoothstep(.70, 2.1, glow));
-    em *= min(glow, 1.15) * mix(.62, 1.35, smoothstep(.40, .85, heat));
-    float under = clamp(-nb.y * .85 + .10 + (n1.r - .5) * .35, 0., 1.);
-    em += (cMid * 1.05 + cHot * under * under * .16) * under * under * (.30 + heat * .85) * (.55 + .9 * n1.g);
-
-    /* light from the upper left; the body throws its shadow on itself */
-    float body_ = 0.; { float tiny = smoothstep(236., 246., (q.y - box.y) / U) * (1. - smoothstep(.10, .3, e)); em += (pMid * .20 + vec3(.20, .17, .28)) * tiny * (.35 + .65 * nv * nv); body_ = tiny; }        /* the small letters glow a little more: they must be read */
-    vec3 L1 = normalize(vec3(-.50, .66, .56)), L2 = normalize(vec3(.75, -.35, .35)), Lo = (L1 * vec3(1., -1., 1.)) * M;
-    float dark = 0.; { vec3 sp = P + no * (cell * 1.5); float dl = Zh * .30; for (int i = 1; i <= 7; i++) { vec3 z = sp + Lo * dl * float(i); dark = max(dark, (H(ctr + z.xy) - abs(z.z)) / (Zh * .10 * float(i) + 1.)); } }
-    float lightOn = 1. - .88 * clamp(dark, 0., 1.);
-    float wrap = clamp((dot(nm, L1) + .22) / 1.22, 0., 1.) * lightOn, back = clamp((dot(nm, L2) + .5) / 1.5, 0., 1.);
-    float ao = mix(.26, 1., smoothstep(-.9, .5, P.z / Zh)) * mix(1., .72, smoothstep(.55, 1.05, blur.r) * (1. - clamp(e, 0., 1.)));
-    vec3 body = pDeep * 1.5 + cMid * (.026 + .15 * deep);
-    vec3 lit = body * (pow(wrap, 2.6) * (3.0 + 5.0 * body_) + .015) + cMid * back * back * back * .10;
-    float side = smoothstep(-.25, .95, dot(normalize(nb.xy + 1e-4), normalize(vec2(.62, -.78))));
-    lit += cMid * pow(1. - nv, 2.2) * side * (.10 + heat * heat * 1.1);
-
-    vec2 hv = (hand.xy - cp) * vec2(1., -1.); float hd = length(hv) / box.z, hl = hand.z * exp(-hd * hd * 34.);
-    em += (cMid * 1.5 + cHot * .35) * hl * (.22 + .9 * pow(clamp(dot(nb, normalize(vec3(hv, box.z * .07))), 0., 1.), 3.)) * (.45 + 1.1 * n1.g);
-    vec3 rc = reflect(-vw, nb), rm = reflect(-vw, nm);
-    vec3 film = .5 + .5 * cos(6.2832 * (nv * 1.15 + n1.r * .55 + vec3(.0, .12, .55)));
-    vec3 tint = mix(vec3(1.), mix(cMid * 1.5, cHot, film.x) + .25, .62);
-    float ro2 = mix(.45, 1., lightOn);
-    vec3 coat = (room(rc, at) * tint * (fr * 2.1 + .070) + room(rm, at) * tint * (.008 + .20 * fr)) * ro2 + mix(cMid, cHot, film.y) * film.z * fr * .22;
-    vec3 H1 = normalize(L1 + vw);
-    float spc = (pow(clamp(dot(nb, H1), 0., 1.), 260.) * 2.4 + pow(clamp(dot(nm, H1), 0., 1.), 38.) * .26) * lightOn;
-    float rim = smoothstep(.0, .05, e); coat *= mix(.35, 1., rim); spc *= rim;
-    vec3 c = (lit + em * mix(.62, 1., lightOn)) * ao + coat + vec3(spc);
-    c += c * grit * .08;
+    /* silver mirrors itself: where the reflected ray runs into the body, it shows its own dark flank instead of the lights */
+    float self = 0.; { vec3 s0 = P + no * cell; float dl = Zh * .34; for (int i = 1; i <= 6; i++) { float a = dl * float(i) * (1. + .22 * float(i)); vec3 z = s0 + rb * a; self = max(self, (H(ctr + z.xy) - abs(z.z)) / (Zh * .17 * float(i) + 1.)); } self = clamp(self, 0., 1.); }
+    float tiny = 1. - s.b;                    /* the small letters: they must be read */
+    vec3 sharp = studio(at, r, .0), satin = studio(at, normalize(r + nb * .55), .42);
+    vec3 L = mix(sharp, satin, .16); L = mix(L, .05 + satin * .30, self * .86);
+    float thick = clamp(abs(P.z) / Zh, 0., 1.), ao = mix(.42, 1., smoothstep(.0, .55, thick)) * mix(.55, 1., smoothstep(-1., .3, P.z / Zh));
+    vec3 c = mix(AG, vec3(1.), fr) * L * mix(ao, 1., .35 + .65 * tiny); c += AG * tiny * (.20 + .34 * nv);
+    /* the comet is a lamp: its own small reflection wanders over the silver, and a breath of its light lies around it */
+    vec3 lv = hp - Pw; float ll = length(lv), al = dot(lv, r), d2 = al > 0. ? dot(lv, lv) - al * al : 1e9, R2 = box.z * box.z;
+    c += mix(LIME, vec3(1.), .45) * hand.z * (exp(-d2 / (R2 * .00050)) * 1.5 + exp(-d2 / (R2 * .0045)) * .15) * (1. - self * .8) + LIME * hand.z * .10 * max(dot(nb, lv / ll), 0.) * exp(-ll * ll / (R2 * .012));
+    c *= smoothstep(-.02, .05, e) * .75 + .25; c += c * grit * .03;
     col = c;
   }
-  { vec2 hv = (hand.xy - cp) / box.z; col += pMid * .035 * hand.z * exp(-dot(hv, hv) * 26.) * (1. - hit); }
-  col += grit * .006;
+  { vec2 hv = (hand.xy - cp) / box.z; col += mix(LIME, vec3(1.), .5) * .007 * hand.z * exp(-dot(hv, hv) * 60.) * (1. - hit); }
+  if (mask > 1.5) { o = vec4(vec3(hit), 1.); return; }
+  col += grit * .0035;
   col = max(col * (1. + col * .10) / (1. + col * .72), 0.);     /* soft shoulder: highlights stay wet, not clipped */
   float wd = 0.; for (int i = 0; i < 6; i++) { vec2 k = smoothstep(vec2(26.), vec2(4.), max(words[i].xy - cp, cp - words[i].zw)); wd = max(wd, k.x * k.y); }
   col *= mix(1., min(1., .105 / max(dot(col, vec3(.2126, .7152, .0722)), .001)), wd);     /* words stay readable whatever is dragged behind them */
@@ -202,18 +165,18 @@ void main(){
   if (hi - lo > .035) { vec2 r = vec2((c + d) - (a + b), (a + c) - (b + d)); r.x = -((a + b) - (c + d)); float k = max((a + b + c + d) * .03125, .0078);
     r /= min(abs(r.x), abs(r.y)) + k; r = clamp(r, -6., 6.) * px;
     vec3 A = .5 * (texture(C, u - r * .1667).rgb + texture(C, u + r * .1667).rgb), Z = A * .5 + .25 * (texture(C, u - r * .5).rgb + texture(C, u + r * .5).rgb); float z = l(Z); m = z < lo || z > hi ? A : Z; }
-  vec3 g = texture(T, u).rgb; o = vec4(sqrt(m * m + g * .55), 1.);
+  vec3 g = texture(T, u).rgb; o = vec4(sqrt(m * m + g * .30), 1.);
 }`;
 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, k) => a + (b - a) * k;
 const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const LW = 1156, LH = 313, PAD = 60, TW = LW + 2 * PAD, TH = LH + 2 * PAD, DT = 1 / 60;   // mark units = units of the official SVG
-const LAV = [[.024, .007, .078], [.44, .215, 1.08], [1.08, .86, 1.05]];                   // linear light: deep, lavender, hot
 
-export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost = () => {}, capture = false }) {
+export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost = () => {}, onGuide = () => {}, capture = false }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null;
+  const fine = !!gl.getExtension('EXT_color_buffer_float') && !!gl.getExtension('OES_texture_float_linear');      // a mirror shows every rounding step: full floats for the surface where the device has them
   gl.getExtension('EXT_float_blend');
 
   const compile = (vs, fs) => {
@@ -249,7 +212,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
   gl.bindTexture(gl.TEXTURE_2D, noise.tex); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 
   /* ── the mark, from the official SVG <img>: an inflated height and evenly spread seats ── */
-  let markTex, on;
+  let markTex, on, markE;
   function readMark(img) {
     const c = document.createElement('canvas'); c.width = TW; c.height = TH; const cx = c.getContext('2d', { willReadFrequently: true });
     cx.drawImage(img, PAD, PAD, LW, LH); const A = cx.getImageData(0, 0, TW, TH).data; on = new Uint8Array(TW * TH); const inside = [];
@@ -257,6 +220,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
     /* like a pillow under pressure: ∇²φ = −1 with φ = 0 at the outline. Soft everywhere, no crease along the middle */
     const e = new Float32Array(TW * TH); for (let k = 0; k < 80; k++) for (const i of inside) e[i] += 1.88 * ((e[i - 1] + e[i + 1] + e[i - TW] + e[i + TW] + 1) * .25 - e[i]);
     for (const i of inside) e[i] /= 600;
+    markE = Float32Array.from(e);
     /* outside: minus the distance (chamfer, two sweeps), continuing the slope of the edge */
     const d = new Float32Array(TW * TH).fill(1e3); for (const i of inside) d[i] = 0;
     const near = (i, j, w) => { if (d[j] + w < d[i]) d[i] = d[j] + w; };
@@ -264,13 +228,21 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
     for (let y = TH - 2; y > 0; y--) for (let x = TW - 2, i = y * TW + x; x > 0; x--, i--) { near(i, i + 1, 1); near(i, i + TW, 1); near(i, i + TW + 1, 1.414); near(i, i + TW - 1, 1.414); }
     for (let i = 0; i < e.length; i++) if (!on[i]) e[i] = -Math.min(1, (d[i] - .5) * ((i / TW | 0) > PAD + 238 ? .024 : .055));
     const b = new Float32Array(e.length); for (let k = 0; k < 2; k++) { b.set(e); for (let y = 1; y < TH - 1; y++) for (let x = 1, i = y * TW + 1; x < TW - 1; x++, i++) e[i] = b[i] * .25 + (b[i - 1] + b[i + 1] + b[i - TW] + b[i + TW]) * .125 + (b[i - TW - 1] + b[i - TW + 1] + b[i + TW - 1] + b[i + TW + 1]) * .0625; }
-    markTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, markTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, TW, TH, 0, gl.RED, gl.FLOAT, e);
+    markTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, markTex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, fine ? gl.R32F : gl.R16F, TW, TH, 0, gl.RED, gl.FLOAT, e);
     for (const [q, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, q, v);
   }
   function lattice(n, y0, y1) {      // about n seats on a hex lattice inside a part of the mark; the pitch is found by bisection
     const pick = g => { const r = [], m = g * .3, ok = (x, y) => on[Math.round(y + PAD) * TW + Math.round(x + PAD)]; let row = 0;
       for (let y = y0 + g / 2; y < y1; y += g * .866, row++) for (let x = row % 2 ? g : g / 2; x < LW; x += g) if (ok(x - m, y) && ok(x + m, y) && ok(x, y - m) && ok(x, y + m)) r.push(x, y); return r; };
     let a = 2, b = 40; for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (pick(m).length / 2 > n) a = m; else b = m; } return { at: pick(b), s: b * .931 };
+  }
+
+  function strokes(at) {             // which way the stroke runs at every seat (structure tensor of the height), and how clearly it does
+    const g = new Float32Array(at.length * 2);
+    for (let i = 0; i < at.length / 2; i++) { const cx = Math.round(at[i * 2] + PAD), cy = Math.round(at[i * 2 + 1] + PAD); let a = 0, b = 0, c = 0;
+      for (let v = -36; v <= 36; v += 4) for (let u = -36; u <= 36; u += 4) { const k = (cy + v) * TW + cx + u; if (!on[k]) continue; const dx = markE[k + 1] - markE[k - 1], dy = markE[k + TW] - markE[k - TW]; a += dx * dx; b += dx * dy; c += dy * dy; }
+      const l = Math.hypot(a - c, 2 * b), q = .5 * Math.atan2(2 * b, a - c) + Math.PI / 2; g[i * 4] = Math.cos(q); g[i * 4 + 1] = Math.sin(q); g[i * 4 + 2] = l / (a + c + 1e-9); }
+    return g;
   }
 
   /* ── sizes ── */
@@ -282,21 +254,21 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
     W = w; H = h; dpr = quality; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     [fieldT, surfT, sceneT, ...downs, ...ups, ...glow].forEach(free);
     const fs = phone ? 2 : 4; cell = phone ? .8 : 1.5;
-    fieldT = target(Math.ceil(W / fs), Math.ceil(H / fs), { n: 3 }); surfT = target(Math.ceil(W / cell), Math.ceil(H / cell)); sceneT = target(canvas.width, canvas.height, { fmt: gl.RGBA8, type: gl.UNSIGNED_BYTE });
+    fieldT = target(Math.ceil(W / fs), Math.ceil(H / fs), { n: 3 }); surfT = target(Math.ceil(W / cell), Math.ceil(H / cell), fine ? { fmt: gl.RGBA32F, type: gl.FLOAT } : {}); sceneT = target(canvas.width, canvas.height, { fmt: gl.RGBA8, type: gl.UNSIGNED_BYTE });
     downs = []; ups = []; const b0 = phone ? 3 : 5;
     for (let i = 0, a = Math.ceil(W / b0), b = Math.ceil(H / b0); i < 5; i++) { downs.push(target(a, b)); if (i < 4) ups.push(target(a, b)); a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); }
     glow = [4, 8, 16, 8, 4].map(k => target(Math.ceil(canvas.width / k), Math.ceil(canvas.height / k)));
   }
 
   /* ── matter ── */
-  let N = 0, nBig = 0, x, y, px, py, vx, vy, heat, rho, near, seat, numb, lost, home, fx, fy, rest, sB = 8, sS = 6;
+  let N = 0, nBig = 0, x, y, px, py, vx, vy, heat, rho, near, seat, numb, lost, home, way, side = 1, fx, fy, rest, sB = 8, sS = 6;
   const pose = { connect: 0, run: 0, seen: 0 };                       // how much of each part's own way of moving is on
   let box = [0, 0, 1, 1], U = 1, time = 40, meanX = 0, meanY = 0, torn = 0, work = 0, hold = false;
   const ptr = { x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, vx: 0, vy: 0, on: 0, still: 9 }, taps = [], turn = [0, 0], tilt = [0, 0], M = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
   const rects = [], words = new Float32Array(24), lamp = [0, 0, 0];
 
   function build() {
-    const big = lattice(phone ? 1000 : 1900, 0, 230), small = lattice(phone ? 380 : 520, 240, LH); sB = big.s; sS = small.s; nBig = big.at.length / 2; home = new Float32Array([...big.at, ...small.at]); N = home.length / 2;
+    const big = lattice(phone ? 1000 : 1900, 0, 230), small = lattice(phone ? 380 : 520, 240, LH); sB = big.s; sS = small.s; nBig = big.at.length / 2; home = new Float32Array([...big.at, ...small.at]); way = strokes(home); N = home.length / 2;
     [x, y, px, py, vx, vy, heat, rho, near, numb, lost, fx, fy] = Array.from({ length: 13 }, () => new Float32Array(N)); seat = Int32Array.from({ length: N }, (_, i) => i); order = new Int32Array(N); cellOf = new Int32Array(N); inst = new Float32Array(N * 11);
     gl.bindBuffer(gl.ARRAY_BUFFER, instB); gl.bufferData(gl.ARRAY_BUFFER, inst.byteLength, gl.DYNAMIC_DRAW);
     /* how full the field is at rest, in mark units: later every place is compared with it */
@@ -308,7 +280,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
   function place() {
     U = box[2] / LW; const t = time, a = hold || U === 1 && box[0] === PAD ? 0 : 1;
     const pull = pose.connect * (22 + 25 * Math.sin(t * 1.1)), lean = pose.run * .24, beat = pose.run * 11, br = 1 + pose.seen * .045 * Math.sin(t * .9);
-    for (let i = 0; i < N; i++) { const X0 = home[i * 2], Y0 = home[i * 2 + 1], k = a * (i < nBig ? 1 : .28);
+    for (let i = 0; i < N; i++) { const X0 = home[i * 2], Y0 = home[i * 2 + 1], k = a * (i < nBig ? .72 : .20);
       const X = 578 + (X0 - 578) * br + (X0 < 577 ? -pull : pull) * a - (Y0 - 156) * lean * a, Y = 156 + (Y0 - 156) * br + beat * a * Math.sin(X0 / 105 + t * 5.2) * (i < nBig ? 1 : .4);   // apart and together / leaning into the run / breathing
       fx[i] = box[0] + U * (X + k * 3.4 * (Math.sin(Y / 62 + t * .83) + .6 * Math.sin(X / 118 - t * .57)));
       fy[i] = box[1] + U * (Y + k * 4.6 * (Math.sin(X / 142 + t * .71) + .55 * Math.sin(X / 71 - t * .93 + Y / 90))); }
@@ -330,13 +302,17 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
     }
   }
 
-  const SPRING = 14, DAMP = 2.8;                                       // heavy: one and a half swings, then it rests
+  const SPRING = 14, DAMP = 2.5;                                       // heavy: one and a half swings, then it rests
   function step() {
     time += DT; place(); hr = 2.25 * sB * U;
     const rp = Math.max(17, U * 50), pdx = ptr.x - ptr.lx, pdy = ptr.y - ptr.ly, pl2 = pdx * pdx + pdy * pdy + 1e-6;
     ptr.vx = mix(ptr.vx, pdx / DT, .5); ptr.vy = mix(ptr.vy, pdy / DT, .5); const psp = Math.hypot(ptr.vx, ptr.vy); work += ((ptr.on ? Math.min(psp / U, 5000) : 0) - work) * .045; ptr.still = psp > 30 ? 0 : ptr.still + DT;
     /* the more is torn already, the tougher it gets: fast circling kneads it, it cannot be shredded */
     const drive = ptr.on * (.30 * (1 - smooth(ptr.still / .7)) + .70 * smooth(psp / (U * 500))) * (1 - .75 * smooth((torn - .13) / .24)) * (1 - .72 * smooth((work - 900) / 1500)), vmax = U * 1200, vk = Math.min(1, vmax / (psp + 1));
+    /* a hand that runs along a stroke would split it into two thin bands. Heavy matter goes aside in one piece: to the side where more of it lies */
+    const pl = Math.sqrt(pl2), ux = pdx / pl, uy = pdy / pl; let along = 0;
+    if (drive > .02 && pl > .5) { let n = 0, lat = 0; for (let i = 0; i < nBig; i++) { const cx = x[i] - ptr.x, cy = y[i] - ptr.y; if (cx * cx + cy * cy > rp * rp * 1.7) continue; const h = seat[i] * 4; n++; along += (ux * way[h] + uy * way[h + 1]) ** 2 * way[h + 2]; lat += cy * ux - cx * uy; }
+      if (n > 4) { along = smooth((along / n - .45) / .35); if (Math.abs(lat / n) > rp * .10) side = lat > 0 ? 1 : -1; } else along = 0; }
     const cool = 1 - Math.exp(-DT * .9); let away = 0, mx = 0, my = 0;
     for (let i = 0; i < N; i++) {
       const h = seat[i], gx = fx[h] - x[i], gy = fy[h] - y[i], g = Math.hypot(gx, gy), far = g / U; mx -= gx; my -= gy; if (far > 24) away++; lost[i] += (smooth((far - 20) / 50) - lost[i]) * .16;
@@ -348,9 +324,9 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
       }
       const hot = .30 + .15 * Math.sin(time * .31 + home[h * 2] * .011) + .09 * Math.sin(time * .47 - home[h * 2] * .023 + home[h * 2 + 1] * .02);
       if (drive > .02) {                              // glide through: it parts, drags along, tears open and shows its heat
-        const u = clamp(((x[i] - ptr.lx) * pdx + (y[i] - ptr.ly) * pdy) / pl2, 0, 1), cx = x[i] - ptr.lx - pdx * u, cy = y[i] - ptr.ly - pdy * u, d = Math.hypot(cx, cy);
+        const u = clamp(((x[i] - ptr.lx) * pdx + (y[i] - ptr.ly) * pdy) / pl2, 0, 1), cx = x[i] - ptr.lx - pdx * u, cy = y[i] - ptr.ly - pdy * u, d = Math.hypot(cx, cy), one = i < nBig ? along : 0;
         if (d < rp * 1.5) {
-          const e = smooth(1.5 - d / rp) * drive * (i < nBig ? 1 : .50) * (1 - .97 * smooth((far - (i < nBig ? 42 : 6)) / (i < nBig ? 58 : 16))), nx = cx / (d + .01), ny = cy / (d + .01), out = Math.max(0, rp * 1.15 - d) * 15 * drive + e * Math.min(psp, vmax) * .12;
+          const e = smooth(1.5 - d / rp) * drive * (i < nBig ? 1 : .30) * (1 - .97 * smooth((far - (i < nBig ? 42 : 6)) / (i < nBig ? 58 : 16))), nx = mix(cx / (d + .01), -uy * side, one), ny = mix(cy / (d + .01), ux * side, one), out = Math.max(0, rp * 1.15 - mix(d, (cy * ux - cx * uy) * side, one)) * 15 * drive + e * Math.min(psp, vmax) * .12;
           const k = Math.min(1, e * .60); vx[i] += (ptr.vx * vk * .20 + nx * out - vx[i]) * k; vy[i] += (ptr.vy * vk * .20 + ny * out - vy[i]) * k;
           numb[i] = Math.max(numb[i], smooth(e * (i < nBig ? 1.7 : 1))); heat[i] = Math.min(1.2, heat[i] + e * DT * 7);
         }
@@ -390,8 +366,9 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
     const vm = U * 2600; for (let i = 0; i < nBig; i++) { vx[i] = mix(vx[i], clamp(px[i] / DT, -vm, vm), .55); vy[i] = mix(vy[i], clamp(py[i] / DT, -vm, vm), .55); }
     ptr.lx = ptr.x; ptr.ly = ptr.y;
 
+    lamp[2] += ((ptr.on ? 1 : 0) - lamp[2]) * .08; if (ptr.on) { lamp[0] = ptr.sx; lamp[1] = ptr.sy; }
     /* it leans towards the hand (or with the phone) and sways a little on its own */
-    const wy = (.17 + pose.seen * .22) * Math.sin(time * .46) + tilt[0] + (ptr.on ? (ptr.sx / W - .5) * .62 : 0), wp = .10 + .06 * Math.sin(time * .37 + 1) + tilt[1] + (ptr.on ? (ptr.sy / H - .5) * -.34 : 0), kt = 1 - Math.exp(-DT * 3.2);
+    const wy = (.20 + pose.seen * .20) * Math.sin(time * .46) + tilt[0] + (ptr.on ? (ptr.sx / W - .5) * .62 : 0), wp = .15 + .06 * Math.sin(time * .37 + 1) + tilt[1] + (ptr.on ? (ptr.sy / H - .5) * -.34 : 0), kt = 1 - Math.exp(-DT * 3.2);
     turn[0] += (wy - turn[0]) * kt; turn[1] += (wp - turn[1]) * kt;
     const cy = Math.cos(turn[0]), sy = Math.sin(turn[0]), cp = Math.cos(turn[1]), sp = Math.sin(turn[1]); M.set([cy, 0, -sy, -sy * sp, cp, -cy * sp, sy * cp, sp, cy * cp]);
   }
@@ -418,9 +395,9 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
     p = P.up; gl.useProgram(p.p); const wt = [[.42, .40], [.62, .42], [.80, .36], [.95, .30]];
     for (let i = 3; i >= 0; i--) { into(ups[i]); bind(p, 'T', src.tex, 0); bind(p, 'S', downs[i].tex, 1); gl.uniform2f(p.u('w'), ...wt[i]); draw(); src = ups[i]; }
     into(mask ? null : sceneT); p = P.shade; gl.useProgram(p.p); bind(p, 'S', surfT.tex, 0); bind(p, 'B', ups[0].tex, 1); bind(p, 'N', noise.tex, 2);
-    lamp[2] += ((ptr.on ? 1 : 0) - lamp[2]) * .08; if (ptr.on) { lamp[0] = ptr.sx; lamp[1] = ptr.sy; } words.fill(-999); words.set(rects.slice(0, 24));
-    gl.uniform2f(p.u('res'), W, H); gl.uniform1f(p.u('t'), time % 1000); gl.uniform1f(p.u('cell'), cell); gl.uniform1f(p.u('dpr'), dpr); gl.uniform1f(p.u('mask'), mask); gl.uniform1f(p.u('Zh'), box[2] * .062); gl.uniformMatrix3fv(p.u('M'), false, M);
-    gl.uniform4f(p.u('box'), ...box); gl.uniform3f(p.u('hand'), ...lamp); gl.uniform4fv(p.u('words'), words); ['pDeep', 'pMid', 'pHot'].forEach((n, i) => gl.uniform3f(p.u(n), ...LAV[i])); draw();
+    words.fill(-999); words.set(rects.slice(0, 24));
+    gl.uniform2f(p.u('res'), W, H); gl.uniform1f(p.u('t'), time % 1000); gl.uniform1f(p.u('cell'), cell); gl.uniform1f(p.u('dpr'), dpr); gl.uniform1f(p.u('mask'), mask); gl.uniform1f(p.u('Zh'), box[2] * .068); gl.uniformMatrix3fv(p.u('M'), false, M);
+    gl.uniform4f(p.u('box'), ...box); gl.uniform3f(p.u('hand'), ...lamp); gl.uniform4fv(p.u('words'), words); draw();
     if (mask) return;
     p = P.down; gl.useProgram(p.p); src = sceneT; for (let i = 0; i < 3; i++) { into(glow[i]); bind(p, 'T', src.tex, 0); gl.uniform1f(p.u('first'), i ? 0 : 2); draw(); src = glow[i]; }
     p = P.up; gl.useProgram(p.p); for (const i of [3, 4]) { into(glow[i]); bind(p, 'T', src.tex, 0); bind(p, 'S', glow[4 - i].tex, 1); gl.uniform2f(p.u('w'), .6, .4); draw(); src = glow[i]; }
@@ -447,10 +424,10 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
   let idle = 0, ghost = -1, shown = 0, ga = 0, gx = 0;
   function invite(dt) {
     if (ghost < 0) { idle += dt; if (shown > 2 || idle < (shown ? 11 : 3.4)) return; ghost = 0; idle = 0; gx = [.27, .73, .42][shown++]; ga = shown % 2 ? .5 : -.5; }
-    ghost += dt / .75; if (ghost >= 1) { ghost = -1; off(); return; }
-    const u = (smooth(ghost) - .5) * box[2] * .40; move(box[0] + box[2] * gx + u * ga, box[1] + box[3] * .34 + u);
+    ghost += dt / .75; if (ghost >= 1) { ghost = -1; off(); onGuide(); return; }
+    const u = (smooth(ghost) - .5) * box[2] * .40; { const ax = box[0] + box[2] * gx + u * ga, ay = box[1] + box[3] * .34 + u; move(ax, ay); onGuide(ax, ay); }
   }
-  const human = () => { shown = 9; if (ghost >= 0) { ghost = -1; off(); } };
+  const human = () => { shown = 9; if (ghost >= 0) { ghost = -1; off(); onGuide(); } };
 
   /* ── input: from the screen onto the turned plane of the mark ── */
   const onto = (sx, sy) => { const cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2, cam = Math.max(box[2] * 1.4, 560), r = [sx - cx, sy - cy, -cam], o = [0, 0, cam], back = v => [0, 3, 6].map(k => v[0] * M[k] + v[1] * M[k + 1] + v[2] * M[k + 2]), O = back(o), D = back(r), t = -O[2] / D[2]; return [cx + O[0] + D[0] * t, cy + O[1] + D[1] * t]; };
@@ -487,7 +464,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
   if (capture) Object.assign(api, {
     pointer: (a, b, on = true) => on ? move(a, b) : off(), tap, hold: v => { hold = v; }, hit: () => [ptr.x, ptr.y],
     advance(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { readPage(); step(); } render(); },
-    mask() { render(1); const w = canvas.width, h = canvas.height, b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); let r = '';
+    mask(kind = 1) { render(kind); const w = canvas.width, h = canvas.height, b = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); let r = '';
       for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) r += b[((h - 1 - yy) * w + xx) * 4] > 127 ? 1 : 0; render(0); return { w, h, m: r }; },
     bench(n) { const t = performance.now(); for (let i = 0; i < n; i++) step(); return (performance.now() - t) / n; }, stats() { let r = 0; for (let i = 0; i < nBig; i++) r += rho[i]; return { rho: r / nBig, pn, sB, sS, nBig, N, U, torn }; },
   }); else requestAnimationFrame(tick);
