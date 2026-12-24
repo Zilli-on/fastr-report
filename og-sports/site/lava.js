@@ -72,13 +72,13 @@ float smoothE(vec2 p){                                        /* B-spline: no la
    window on the left, a narrow one on the right, a pale card on the floor, black flags in between. x right, y up, z to the viewer */
 float rect(vec2 p, vec2 c, vec2 h, float s){ vec2 k = smoothstep(h + s, h - s, abs(p - c)); return k.x * k.y; }
 vec3 studio(vec3 q, vec3 r, float s){                                       /* cool walls, slightly warm lamps: silver takes both */
-  vec3 L = vec3(.95, .985, 1.03) * mix(.006, .055, smoothstep(-.30, .95, r.y)); const vec3 W = vec3(1.02, 1., .97), K = vec3(.955, .99, 1.03);
+  vec3 L = vec3(.95, .985, 1.03) * mix(.012, .10, smoothstep(-.45, .95, r.y)); const vec3 W = vec3(1.02, 1., .97), K = vec3(.955, .99, 1.03);
   if (r.y > .02) { vec2 p = q.xz + r.xz * (.95 - q.y) / r.y; L += W * rect(p, vec2(0., -.05), vec2(1.45, .22), .09 + s) * 1.15 + W * rect(p, vec2(0., -.78), vec2(1.6, .07), .07 + s) * 1.2; }      /* two long lamps under the ceiling: the lines along the upper shoulders */
-  else if (r.y < -.02) { vec2 p = q.xz + r.xz * (-.62 - q.y) / r.y; L += K * rect(p, vec2(.05, .22), vec2(1.25, .20), .12 + s) * .55 * (1. - .5 * abs(p.x)); }      /* a pale card on the floor lifts the belly */
+  else if (r.y < -.02) { vec2 p = q.xz + r.xz * (-.62 - q.y) / r.y; L += K * rect(p, vec2(.05, .22), vec2(1.35, .26), .14 + s) * .85 * (1. - .5 * abs(p.x)); }      /* a pale card on the floor lifts the belly */
   /* the main light hangs large in front, above the viewer, with a clean lower edge: bright crown, a crisp line, then the deep dark of the room */
   if (r.z > .02) { vec2 p = q.xy + r.xy * (1.25 - q.z) / r.z; float key = smoothstep(-.28 - s * .8, -.12 + s, p.y) * smoothstep(1.55 + s, .85, p.y) * smoothstep(2.35 + s, 2.0, abs(p.x));
-    L += W * key * (1.45 * exp(-1.7 * max(p.y + .05, 0.)) + .16) * (1. - .16 * p.x) + W * rect(p, vec2(-2.75, .10), vec2(.26, 1.2), .06 + s) * 1.3 + K * rect(p, vec2(2.75, .10), vec2(.18, 1.3), .05 + s) * 1.0; }
-  else if (r.z < -.02) { vec2 p = q.xy + r.xy * (-1.1 - q.z) / r.z; L += K * (rect(p, vec2(1.25, .0), vec2(.10, .9), .06 + s) * .9 + rect(p, vec2(-1.3, .1), vec2(.08, .8), .06 + s) * .7); }
+    L += W * key * (1.60 * exp(-1.45 * max(p.y + .05, 0.)) + .18) * (1. - .16 * p.x) + W * rect(p, vec2(-2.75, .10), vec2(.26, 1.2), .06 + s) * 1.3 + K * rect(p, vec2(2.75, .10), vec2(.18, 1.3), .05 + s) * 1.0; }
+  else if (r.z < -.02) { L += K * .085 * smoothstep(-.8, .7, r.y); vec2 p = q.xy + r.xy * (-1.1 - q.z) / r.z; L += K * (rect(p, vec2(1.25, .0), vec2(.10, .9), .16 + s) * .40 + rect(p, vec2(-1.3, .1), vec2(.08, .8), .16 + s) * .32); }
   return L; }
 void main(){
   vec2 cp = vec2(u.x, 1. - u.y) * res, ctr = box.xy + box.zw * .5;
@@ -90,7 +90,7 @@ void main(){
   float Zw = box.z * .105, tw = (cam + Zw) / cam; vec2 wp = rw.xy * tw, g = u - .5, sp0 = (wp + vec2(0., U * 40.)) / vec2(box.z * .78, max(box.z * .44, res.y * .30));
   float vig = 1. - dot(g, g) * 1.1, spot = exp(-dot(sp0, sp0));
   float sh = texture(B, uv(ctr + wp + vec2(-.22, -.46) * Zw)).r, gl0 = texture(B, uv(ctr + wp)).r;
-  float og = 1. - .9 * smoothstep(212., 238., (wp.y + box.w * .5) / U);          /* only OG throws a deep shadow; under the small letters it would read as a second word */
+  float og = 1. - .6 * smoothstep(212., 238., (wp.y + box.w * .5) / U);          /* only OG throws a deep shadow; under the small letters it would read as a second word */
   vec3 col = vec3(.0026, .0027, .0029) * vig * vig + vec3(.0118, .0122, .0130) * spot * (1. - .96 * (1. - .97 * smoothstep(206., 230., (wp.y - .46 * Zw + box.w * .5) / U)) * smoothstep(.12, .62, sh)) * (1. - .75 * og * smoothstep(.10, .9, gl0));
   col *= 1. - .80 * og * smoothstep(.14, .70, texture(B, uv(ctr + wp + vec2(-.05, -.10) * Zw)).r);
   col += vec3(.0060, .0062, .0066) * exp(-3.2 * length((u - vec2(.5, -.12)) * vec2(.9, 1.35)));
@@ -107,9 +107,9 @@ void main(){
   }
   vec3 hp = vec3((hand.xy - ctr) * vec2(1., -1.), Zh * 1.9);                   /* the comet floats just in front of the silver */
   if (hit > .5) {
-    vec2 q = ctr + P.xy; float e = smoothE(q), ep = mix(cell * 1.5, max(cell * 3., box.z * mix(.0125, .0066, texture(S, uv(q)).a)), smoothstep(.10, .65, e));      /* fine at the edge, wide on the crown: broad calm lights */
+    vec2 q = ctr + P.xy; float e = smoothE(q), ep = mix(cell * 2.4, max(cell * mix(1.2, 3., texture(S, uv(q)).b), box.z * .0066 * texture(S, uv(q)).b), smoothstep(.10, .65, e));      /* fine at the edge, wide on the crown: broad calm lights */
     vec2 de = vec2(smoothE(q + vec2(ep, 0.)) - smoothE(q - vec2(ep, 0.)), smoothE(q + vec2(0., ep)) - smoothE(q - vec2(0., ep))) / (2. * ep);
-    float tiny = 1. - texture(S, uv(q)).b, ex = exp(-1.9 * max(e, 0.)), sd = P.z < 0. ? -1. : 1.; vec2 sl = de * Zh * 1.06 * .95 * ex / sqrt(max(1. - ex, .012)) * mix(1., .24, tiny);
+    float tiny = 1. - texture(S, uv(q)).b, ex = exp(-1.9 * max(e, 0.)), sd = P.z < 0. ? -1. : 1.; vec2 sl = de * Zh * 1.06 * .95 * ex / sqrt(max(1. - ex, .012)) * mix(1., .15, tiny);
     /* liquid: long slow ripples travel through the skin, livelier where it was just stirred */
     vec4 s = texture(S, uv(q)); float stir = s.g; vec2 w = (q - ctr) / box.z * 9.; w += .8 * vec2(sin(w.y * .7 + t * .31), sin(w.x * .6 - t * .27));
     vec2 mg = (vec2(cos(w.x * 1.1 + w.y * .5 + t * .43), cos(w.y * 1.3 - w.x * .4 - t * .37)) + .5 * vec2(cos(w.x * 2.3 - w.y * 1.1 - t * .59), cos(w.y * 2.1 + w.x * 1.2 + t * .51))) * (.010 + .030 * max(stir - .35, 0.)) * (1. - tiny);
@@ -119,10 +119,10 @@ void main(){
 
     /* silver mirrors itself: where the reflected ray runs into the body, it shows its own dark flank instead of the lights */
     float self = 0.; { vec3 s0 = P + no * cell; float dl = Zh * .34; for (int i = 1; i <= 6; i++) { float a = dl * float(i) * (1. + .22 * float(i)); vec3 z = s0 + rb * a; self = max(self, (H(ctr + z.xy) - abs(z.z)) / (Zh * .17 * float(i) + 1.)); } self = clamp(self, 0., 1.); }
-    float graze = pow(1. - nv, 2.); vec3 sharp = studio(at, r, .02 + .30 * graze + .06 * tiny), satin = studio(at, normalize(r + nb * .55), .30);
+    float graze = pow(1. - nv, 2.); vec3 sharp = studio(at, r, .02 + .55 * graze), satin = studio(at, normalize(r + nb * .55), .30);
     vec3 L = mix(sharp, satin, .10); L = mix(L, .03 + satin * .22, self * .88 * (1. - tiny));
     float thick = clamp(abs(P.z) / Zh, 0., 1.), ao = mix(.42, 1., smoothstep(.0, .55, thick)) * mix(.55, 1., smoothstep(-1., .3, P.z / Zh));
-    vec3 c = mix(AG, vec3(1.), fr) * L * mix(ao, 1., .35 + .65 * tiny); c += AG * tiny * (.10 + .34 * nv * nv);                /* the small letters must be read */
+    vec3 c = mix(AG, vec3(1.), fr) * L * mix(ao, 1., .35 + .65 * tiny); c += AG * tiny * (.05 + .20 * nv * nv); c *= 1. + .35 * tiny;                /* the small letters must be read */
     /* the comet is a lamp: its own small reflection wanders over the silver, and a breath of its light lies around it */
     vec3 lv = hp - Pw; float ll = length(lv), al = dot(lv, r), d2 = al > 0. ? dot(lv, lv) - al * al : 1e9, R2 = box.z * box.z;
     c += mix(LIME, vec3(1.), .45) * hand.z * (exp(-d2 / (R2 * .00050)) * 1.5 + exp(-d2 / (R2 * .0045)) * .15) * (1. - self * .8) + LIME * hand.z * .10 * max(dot(nb, lv / ll), 0.) * exp(-ll * ll / (R2 * .012));
@@ -223,7 +223,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (!w || !h) return;
     W = w; H = h; dpr = quality; canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     [surfT, sceneT, ...downs, ...ups, ...glow].forEach(free);
-    cell = phone ? .8 : 1.5;
+    cell = phone ? .8 : 1.1;
     surfT = target(Math.ceil(W / cell), Math.ceil(H / cell), fine ? { fmt: gl.RGBA32F, type: gl.FLOAT } : {}); sceneT = target(canvas.width, canvas.height, { fmt: gl.RGBA8, type: gl.UNSIGNED_BYTE });
     downs = []; ups = []; const b0 = phone ? 3 : 5;
     for (let i = 0, a = Math.ceil(W / b0), b = Math.ceil(H / b0); i < 5; i++) { downs.push(target(a, b)); if (i < 4) ups.push(target(a, b)); a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); }
@@ -238,7 +238,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
   let box = [0, 0, 1, 1], U = 1, time = 40, pull = 0, work = 0, hold = false, side = 1, pen = null, sheetT, openT;
   const ptr = { x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, vx: 0, vy: 0, on: 0, still: 9 }, cuts = [], turn = [0, 0], tilt = [0, 0], M = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
   const rects = [], words = new Float32Array(24), lamp = [0, 0, 0];
-  const LIFE = 1.15, HOLD = .20, SHUT = .72;                           // a cut stands open, then its lips meet
+  const LIFE = 1.90, HOLD = .80, SHUT = .85;                           // a cut stands open, then its lips meet
 
   function build() {
     for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {        // which way the stroke runs here (structure tensor of the height), and how clearly
@@ -255,7 +255,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
   /* the sheet as the picture sees it: what the hand did plus the slow swell and each part's own movement. Towards SPORTS it stands firmer */
   function pour() {
     const t = time, a = hold ? 0 : 1, lean = pose.run * .24, beat = pose.run * 11, br = pose.seen * .045 * Math.sin(t * .9); pull = a * pose.connect * (22 + 25 * Math.sin(t * 1.1));
-    for (let j = 0, k = 0; j < NY; j++) { const Y = Y0 + j * NS, base = 1 - smooth((Y - 120) / 105);
+    for (let j = 0, k = 0; j < NY; j++) { const Y = Y0 + j * NS, base = 1 - smooth((Y - 60) / 85);      // the lower strokes give way upwards only, as a whole: never squeezed flat against SPORTS
       for (let i = 0; i < NX; i++, k++) { const X = X0 + i * NS;
         sheet[k * 4] = ux[k] * (.45 + .55 * base) + a * ((X - 578) * br - (Y - 232) * lean + 1.8 * (Math.sin(Y / 62 + t * .83) + .6 * Math.sin(X / 118 - t * .57)));
         const dy = uy[k] + a * ((Y - 200) * br + beat * Math.sin(X / 105 + t * 5.2) * (.35 + .65 * base) + 2.3 * (Math.sin(X / 142 + t * .71) + .55 * Math.sin(X / 71 - t * .93 + Y / 90)));
@@ -274,7 +274,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
   const like = new Float32Array(GX * GY).fill(1);                      // slim strokes are lower than broad ones: the drawn-together body keeps the height the mark has here
   function match() {
     cuts.push({ x1: -9e3, y1: 0, x2: -9e3, y2: 0, r1: -9, r2: -9 }); shape(); cuts.length = 0; const own = bodyO, all = bodyG;
-    for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k++) { const x = X0 + i * GS + PAD, y = Y0 + j * GS + PAD, e = x < 0 || y < 0 || x >= TW || y >= PAD + 236 ? 0 : markE[y * TW + x], g = e > 0 ? Math.max(0, opening[k * 4] - .085) : 0; own[k] = e; all[k] = g; }
+    for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k++) { const x = X0 + i * GS + PAD, y = Y0 + j * GS + PAD, e = x < 0 || y < 0 || x >= TW || y >= PAD + 236 ? 0 : markE[y * TW + x], g = e > 0 ? Math.max(0, opening[k * 4] - .035) : 0; own[k] = e; all[k] = g; }
     blur(own, 4); blur(all, 4); for (let k = 0; k < like.length; k++) like[k] = clamp((own[k] + .004) / (all[k] + .004), .45, 1.15); }
   const spread = r => GS * Math.sqrt(((2 * r + 1) ** 2 - 1) / 4), SO = 4, SG = 3; let quiet = false;       // the G has slimmer strokes and a slot: less tension
   function shape() {
@@ -291,8 +291,8 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
         const v = smooth(depth(px, py) / 10 + .5) * part[k], o1 = X0 + i * GS < 577; bodyO[k] = o1 ? v : 0; bodyG[k] = o1 ? 0 : v; wide[k] = 1 - part[k]; } }
     blur(bodyO, SO); blur(bodyG, SG); blur(wide, 6);      // O and G apart: they never melt into each other
     for (let k = 0; k < wide.length; k++) {
-      const b = clamp(Math.max(bodyO[k], bodyG[k]), .002, .998), d = Math.min(35.5, Math.log(b / (1 - b)) * spread(bodyO[k] > bodyG[k] ? SO : SG) / 1.7), near = smooth(wide[k] * 5);
-      opening[k * 4] = (d > 0 ? d * (71 - d) / 1200 * like[k] : d * .0592) + .085; opening[k * 4 + 1] = near;
+      const b = clamp(Math.max(bodyO[k], bodyG[k]), .002, .998), d = Math.min(35.5, Math.log(b / (1 - b)) * spread(bodyO[k] > bodyG[k] ? SO : SG) / 1.7), near = smooth(wide[k] * 4);
+      opening[k * 4] = (d > 0 ? d * (71 - d) / 1200 * like[k] : d * .0592) + .035; opening[k * 4 + 1] = near;
     }
   }
 
@@ -306,21 +306,22 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
     const drive = ptr.on ? smooth((sp - 40) / 420) * (1 - .45 * smooth((work - 1500) / 2000)) : 0, nx = dl > .01 ? dx / dl : 0, ny = dl > .01 ? dy / dl : 0; let along = 0;
     if (drive > .02 && dl > .3) {
       /* a hand that runs along a stroke would split it into two thin bands. Heavy matter goes aside in one piece, to the side where more of it lies */
-      const i = clamp(Math.round((mx - X0) / NS), 0, NX - 1), j = clamp(Math.round((my - Y0) / NS), 0, NY - 1), o = (j * NX + i) * 3; along = smooth(((nx * way[o] + ny * way[o + 1]) ** 2 * way[o + 2] - .42) / .36);
-      const g = 14, lat = (depth(mx - ny * g, my + nx * g) - depth(mx + ny * g, my - nx * g)); if (Math.abs(lat) > 5) side = lat > 0 ? 1 : -1;
+      const i = clamp(Math.round((mx - X0) / NS), 0, NX - 1), j = clamp(Math.round((my - Y0) / NS), 0, NY - 1), o = (j * NX + i) * 3; along = smooth(((nx * way[o] + ny * way[o + 1]) ** 2 * way[o + 2] - .34) / .34);
+      const g = 14, lat = (depth(mx - ny * g, my + nx * g) - depth(mx + ny * g, my - nx * g)); if (my > 140 && Math.abs(nx) > .3) side = nx > 0 ? -1 : 1; else if (Math.abs(lat) > 5) side = lat > 0 ? 1 : -1;
       for (let j = 0, k = 0; j < NY; j++) for (let i = 0; i < NX; i++, k++) {
         const qx = X0 + i * NS - lx, qy = Y0 + j * NS - ly, u = clamp((qx * dx + qy * dy) / (dl * dl), 0, 1), d2 = (qx - dx * u) ** 2 + (qy - dy * u) ** 2; if (d2 > 26000) continue;
-        const f = Math.exp(-d2 / 5200) * drive, tx = mix(nx * 26, -ny * side * 44, along), ty = mix(ny * 26, nx * side * 44, along), r = Math.min(1, f * .34);
+        const f = Math.exp(-d2 / 4000) * drive, tx = mix(nx * 18, -ny * side * 30, along), ty = mix(ny * 18, nx * side * 30, along), r = Math.min(1, f * .34);
         vx[k] += ((tx - ux[k]) * 13 - vx[k]) * r; vy[k] += ((ty - uy[k]) * 13 - vy[k]) * r; heat[k] = Math.min(1, heat[k] + f * DT * 5);
       }
     }
     /* the opening follows the hand; a new piece every few units, the last one always reaches the hand */
-    const R = Math.max(29, Math.min(35, 12 / U)) * drive * (1 - .55 * along);
+    const R = Math.max(25.5, Math.min(32, 11 / U)) * drive * (1 - .96 * smooth((along - .15) / .5)) * (1 - .17 * smooth((mx - 640) / 120));      // the right half of the G is slim: a slimmer cut
     if (drive > .05 && dl > .3) {
       if (!pen) pen = { x: lx, y: ly, w: R * .7, c: null };
       const c = pen.c; if (c && Math.hypot(mx - c.x1, my - c.y1) < 9) { c.x2 = mx; c.y2 = my; c.w2 = R; c.a2 = 0; } else { if (c) { pen.x = c.x2; pen.y = c.y2; pen.w = c.w2; } cuts.push(pen.c = { x1: pen.x, y1: pen.y, x2: mx, y2: my, a1: c ? c.a2 : 0, a2: 0, w1: pen.w, w2: R, r1: 0, r2: 0 }); }
     } else pen = null;
-    for (let i = cuts.length - 1; i >= 0; i--) { const c = cuts[i]; c.a1 += DT; c.a2 += DT; c.r1 = c.w1 * open(c.a1) - (c.a1 > .5 ? 2 : 0); c.r2 = c.w2 * open(c.a2) - (c.a2 > .5 ? 2 : 0); if (Math.min(c.a1, c.a2) > LIFE) cuts.splice(i, 1); }
+    /* a long way through the mark: the older openings close faster while new ones appear, so O and G stay O and G */
+    let way1 = 0; for (let i = cuts.length - 1; i >= 0; i--) { const c = cuts[i], hurry = DT * (1 + 2.6 * smooth((way1 - 380) / 280)); if (c.r2 > 6 && depth((c.x1 + c.x2) / 2, (c.y1 + c.y2) / 2) > -12) way1 += Math.hypot(c.x2 - c.x1, c.y2 - c.y1) * 2.2; way1 += Math.hypot(c.x2 - c.x1, c.y2 - c.y1) * .45; c.a1 += hurry; c.a2 += c === pen?.c ? DT : hurry; c.r1 = c.w1 * open(c.a1) - (c.a1 > .5 ? 2 : 0); c.r2 = c.w2 * open(c.a2) - (c.a2 > .5 ? 2 : 0); if (Math.min(c.a1, c.a2) > LIFE) cuts.splice(i, 1); }
 
     const cool = 1 - Math.exp(-DT * 1.1);
     for (let j = 0, k = 0; j < NY; j++) for (let i = 0; i < NX; i++, k++) {      // spring to its place, drag along with its neighbours
