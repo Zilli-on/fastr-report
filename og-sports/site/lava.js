@@ -12,7 +12,7 @@ in vec2 a; out vec2 u; void main(){ u = a * .5 + .5; gl_Position = vec4(a, 0., 1
 const SPLAT_V = `#version 300 es
 in vec2 a; in vec4 p; in vec4 q; in vec3 r; uniform vec2 res; out vec2 c; flat out vec3 d; flat out vec4 m; flat out float K, L;
 void main(){
-  L = p.w; c = a; d = q.xyz; float R = p.z * (1. + .55 * L), sg = q.w; K = r.z / (1. + .75 * L);
+  L = p.w; c = a; d = q.xyz; float R = p.z * (1. + .70 * L), sg = q.w; K = r.z / (1. + .80 * L);
   vec2 of = r.xy; float l = length(of); of *= min(1., 500. / max(l, 1.)); m = vec4(of, dot(of, of) / (sg * sg), sg);
   vec2 x = (p.xy + a * R) / res * 2. - 1.; gl_Position = vec4(x.x, -x.y, 0., 1.);
 }`;
@@ -42,7 +42,7 @@ void main(){
   float n = sin(k.x * .9 + t * .29) * sin(k.y * 1.05 - t * .53) + .45 * sin(k.x * 1.7 - k.y * 1.2 + t * .41);
   el += big * max(el, 0.) * .46 * n / (1. + .25 * n * n);
   el *= mix(1., 1. + .55 * clamp(full - 1., -.6, 1.1), step(0., el));
-  float whole = smin(el, (full - .40) * 1.5, .30), loose = (D - .40) * 1.45;
+  float whole = smin(el, (full - .40) * 1.5, .30), loose = (D - .27) * 1.35;
   float c = (1. - smoothstep(.25, 1.05, var)) * (1. - smoothstep(.15, .62, texture(T, u).r * inv));      /* torn off, it forgets the letter and draws together, round and thick */
   o = vec4(clamp(mix(loose, whole, c), -1., 1.7), f.g * inv, f.ba * inv);
 }`;
@@ -86,11 +86,11 @@ float smoothE(vec2 p){                                        /* B-spline: no la
 vec3 room(vec3 r, vec2 o){
   r.xy += o * vec2(.42, .30);
   float win = smoothstep(.10, .0, abs(r.x + .46 + r.y * .10) - .085) * smoothstep(.46, .06, abs(r.y - .26));
-  float dot2 = smoothstep(.085, .0, length((r.xy - vec2(.30, .62)) * vec2(.8, 1.3)) - .05);
+  float strip = smoothstep(.17, .03, abs(r.y - .58 - .05 * r.x)) * smoothstep(1., .55, abs(r.x + .05)), strip2 = smoothstep(.16, .0, abs(r.y + .52)) * smoothstep(.95, .3, abs(r.x - .1));
   float top = smoothstep(.45, 1., r.y) * .34;
   float low = smoothstep(.62, .05, length((r.xy - vec2(.62, -.50)) * vec2(1., .9)));
   float cool = smoothstep(.5, .0, length(r.xy - vec2(-.80, -.28)));
-  return vec3(1.) * (win * 1.9 + dot2 * 1.1 + top) + pMid * low * 1.5 + mix(pMid, vec3(.20, .30, 1.), .55) * cool * .42 + vec3(.010); }
+  return vec3(1.) * (win * 1.5 + strip * 2.7 + top) + pMid * strip2 * 1.5 + pMid * low * 1.5 + mix(pMid, vec3(.20, .30, 1.), .55) * cool * .42 + vec3(.010); }
 float sm(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 float far(vec2 p){                                            /* a second layer far behind, out of focus */
   float m = 9.; for (int i = 0; i < 5; i++) { float f = float(i); vec2 c = vec2(sin(t * (.050 + .011 * f) + f * 2.4) * .95, sin(t * (.071 - .009 * f) + f * 4.1) * .62);
@@ -108,6 +108,7 @@ void main(){
   float spot = exp(-dot((wp + vec2(0., U * 40.)) / vec2(box.z * .72, box.z * .40), (wp + vec2(0., U * 40.)) / vec2(box.z * .72, box.z * .40)));
   vec4 sh = texture(B, uv(ctr + wp + vec2(-.24, -.36) * Zw)), gl0 = texture(B, uv(ctr + wp));
   vec3 col = vec3(.0046, .0042, .0060) * vig * vig + (vec3(.0040, .0032, .0070) + pMid * .005) * spot * (1. - .92 * smoothstep(.16, .75, sh.r)) * (1. - .75 * smoothstep(.10, .9, gl0.r));
+  col *= 1. - .62 * smoothstep(.22, .85, texture(B, uv(ctr + wp + vec2(-.05, -.10) * Zw)).r);
   col += pMid * gl0.g * gl0.g * .30;
   col += pMid * .030 * exp(-3.2 * length((u - vec2(.5, -.12)) * vec2(.9, 1.35)));
   { vec2 fp = (u - .5) * asp * 1.25 + M[2].xy * vec2(-.25, .25); float m = far(fp), f = smoothstep(.075, -.10, m), lo = smoothstep(.5, -.5, fp.y);
@@ -147,25 +148,25 @@ void main(){
     float heat = s.g, vein = smoothstep(.50, .95, n1.g + (heat - .5) * .55 + (n2.g - .5) * .28);
     float core = smoothstep(.42, 1.10, heat + clamp(e, 0., 1.2) * .20 - (n1.r - .5) * 2.0);
     float wire = smoothstep(.74, 1.02, n1.g + (n2.g - .5) * .30 + (heat - .5) * .30);
-    float warm = clamp(heat * .95 + (n1.r - .5) * 2.4 - .12 - .34 * nb.y, 0., 1.);
+    float warm = clamp(heat * .95 + (n1.r - .5) * 1.3 - .06 - .34 * nb.y, 0., 1.);
     vec3 cMid = pMid * mix(vec3(.30, .78, 1.16), vec3(1.80, 1.0, .92), warm), cHot = pHot;
     float glow = core * core * .40 * (.25 + 1.5 * n1.g) + vein * (.20 + heat * 1.05) * (.45 + .8 * n2.g) + wire * (.40 + heat * 1.4);
     glow *= .30 + .70 * nv;
     float thick = clamp(P.z / Zh, 0., 1.25), deep = exp(-1.15 * thick * thick * nv);                     /* light dies on its way through: dark and full in the middle, bright at the thin rim */
     glow *= mix(.72, 1.25, deep); vec3 em = mix(pDeep, cMid, smoothstep(0., .62, glow)); em = mix(em, cHot, smoothstep(.70, 2.1, glow));
     em *= min(glow, 1.15) * mix(.62, 1.35, smoothstep(.40, .85, heat));
-    float under = clamp(-nb.y * .85 + .16 + (n1.r - .5) * .9, 0., 1.);
+    float under = clamp(-nb.y * .85 + .10 + (n1.r - .5) * .35, 0., 1.);
     em += (cMid * 1.05 + cHot * under * under * .16) * under * under * (.30 + heat * .85) * (.55 + .9 * n1.g);
 
     /* light from the upper left; the body throws its shadow on itself */
-    { float tiny = smoothstep(236., 246., (q.y - box.y) / U) * (1. - smoothstep(.10, .3, e)); em += (pMid * .30 + vec3(.34, .29, .46)) * tiny * (.55 + .45 * nv); }        /* the small letters glow a little more: they must be read */
+    float body_ = 0.; { float tiny = smoothstep(236., 246., (q.y - box.y) / U) * (1. - smoothstep(.10, .3, e)); em += (pMid * .20 + vec3(.20, .17, .28)) * tiny * (.35 + .65 * nv * nv); body_ = tiny; }        /* the small letters glow a little more: they must be read */
     vec3 L1 = normalize(vec3(-.50, .66, .56)), L2 = normalize(vec3(.75, -.35, .35)), Lo = (L1 * vec3(1., -1., 1.)) * M;
     float dark = 0.; { vec3 sp = P + no * (cell * 1.5); float dl = Zh * .30; for (int i = 1; i <= 7; i++) { vec3 z = sp + Lo * dl * float(i); dark = max(dark, (H(ctr + z.xy) - abs(z.z)) / (Zh * .10 * float(i) + 1.)); } }
     float lightOn = 1. - .88 * clamp(dark, 0., 1.);
     float wrap = clamp((dot(nm, L1) + .22) / 1.22, 0., 1.) * lightOn, back = clamp((dot(nm, L2) + .5) / 1.5, 0., 1.);
-    float ao = mix(.40, 1., smoothstep(-.9, .5, P.z / Zh)) * mix(1., .72, smoothstep(.55, 1.05, blur.r) * (1. - clamp(e, 0., 1.)));
-    vec3 body = pDeep * 1.5 + cMid * (.105 + .10 * deep);
-    vec3 lit = body * (wrap * wrap * 2.5 + .02) + cMid * back * back * back * .10;
+    float ao = mix(.26, 1., smoothstep(-.9, .5, P.z / Zh)) * mix(1., .72, smoothstep(.55, 1.05, blur.r) * (1. - clamp(e, 0., 1.)));
+    vec3 body = pDeep * 1.5 + cMid * (.026 + .15 * deep);
+    vec3 lit = body * (pow(wrap, 2.6) * (3.0 + 5.0 * body_) + .015) + cMid * back * back * back * .10;
     float side = smoothstep(-.25, .95, dot(normalize(nb.xy + 1e-4), normalize(vec2(.62, -.78))));
     lit += cMid * pow(1. - nv, 2.2) * side * (.10 + heat * heat * 1.1);
 
@@ -175,7 +176,7 @@ void main(){
     vec3 film = .5 + .5 * cos(6.2832 * (nv * 1.15 + n1.r * .55 + vec3(.0, .12, .55)));
     vec3 tint = mix(vec3(1.), mix(cMid * 1.5, cHot, film.x) + .25, .62);
     float ro2 = mix(.45, 1., lightOn);
-    vec3 coat = (room(rc, at) * tint * (fr * 2.0 + .030) + room(rm, at) * tint * (.008 + .20 * fr)) * ro2 + mix(cMid, cHot, film.y) * film.z * fr * .22;
+    vec3 coat = (room(rc, at) * tint * (fr * 2.1 + .070) + room(rm, at) * tint * (.008 + .20 * fr)) * ro2 + mix(cMid, cHot, film.y) * film.z * fr * .22;
     vec3 H1 = normalize(L1 + vw);
     float spc = (pow(clamp(dot(nb, H1), 0., 1.), 260.) * 2.4 + pow(clamp(dot(nm, H1), 0., 1.), 38.) * .26) * lightOn;
     float rim = smoothstep(.0, .05, e); coat *= mix(.35, 1., rim); spc *= rim;
@@ -333,9 +334,9 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
   function step() {
     time += DT; place(); hr = 2.25 * sB * U;
     const rp = Math.max(17, U * 50), pdx = ptr.x - ptr.lx, pdy = ptr.y - ptr.ly, pl2 = pdx * pdx + pdy * pdy + 1e-6;
-    ptr.vx = mix(ptr.vx, pdx / DT, .5); ptr.vy = mix(ptr.vy, pdy / DT, .5); const psp = Math.hypot(ptr.vx, ptr.vy); work += ((ptr.on ? Math.min(psp / U, 5000) : 0) - work) * .02; ptr.still = psp > 30 ? 0 : ptr.still + DT;
+    ptr.vx = mix(ptr.vx, pdx / DT, .5); ptr.vy = mix(ptr.vy, pdy / DT, .5); const psp = Math.hypot(ptr.vx, ptr.vy); work += ((ptr.on ? Math.min(psp / U, 5000) : 0) - work) * .045; ptr.still = psp > 30 ? 0 : ptr.still + DT;
     /* the more is torn already, the tougher it gets: fast circling kneads it, it cannot be shredded */
-    const drive = ptr.on * (.30 * (1 - smooth(ptr.still / .7)) + .70 * smooth(psp / (U * 500))) * (1 - .75 * smooth((torn - .18) / .28)) * (1 - .72 * smooth((work - 900) / 1500)), vmax = U * 1200, vk = Math.min(1, vmax / (psp + 1));
+    const drive = ptr.on * (.30 * (1 - smooth(ptr.still / .7)) + .70 * smooth(psp / (U * 500))) * (1 - .75 * smooth((torn - .13) / .24)) * (1 - .72 * smooth((work - 900) / 1500)), vmax = U * 1200, vk = Math.min(1, vmax / (psp + 1));
     const cool = 1 - Math.exp(-DT * .9); let away = 0, mx = 0, my = 0;
     for (let i = 0; i < N; i++) {
       const h = seat[i], gx = fx[h] - x[i], gy = fy[h] - y[i], g = Math.hypot(gx, gy), far = g / U; mx -= gx; my -= gy; if (far > 24) away++; lost[i] += (smooth((far - 20) / 50) - lost[i]) * .16;
@@ -349,7 +350,7 @@ export function start({ canvas, logo, scenes, solids, onFirst = () => {}, onLost
       if (drive > .02) {                              // glide through: it parts, drags along, tears open and shows its heat
         const u = clamp(((x[i] - ptr.lx) * pdx + (y[i] - ptr.ly) * pdy) / pl2, 0, 1), cx = x[i] - ptr.lx - pdx * u, cy = y[i] - ptr.ly - pdy * u, d = Math.hypot(cx, cy);
         if (d < rp * 1.5) {
-          const e = smooth(1.5 - d / rp) * drive * (i < nBig ? 1 : .55) * (1 - .8 * smooth((far - 80) / 90)), nx = cx / (d + .01), ny = cy / (d + .01), out = Math.max(0, rp * 1.15 - d) * 15 * drive + e * Math.min(psp, vmax) * .12;
+          const e = smooth(1.5 - d / rp) * drive * (i < nBig ? 1 : .50) * (1 - .97 * smooth((far - (i < nBig ? 42 : 6)) / (i < nBig ? 58 : 16))), nx = cx / (d + .01), ny = cy / (d + .01), out = Math.max(0, rp * 1.15 - d) * 15 * drive + e * Math.min(psp, vmax) * .12;
           const k = Math.min(1, e * .60); vx[i] += (ptr.vx * vk * .20 + nx * out - vx[i]) * k; vy[i] += (ptr.vy * vk * .20 + ny * out - vy[i]) * k;
           numb[i] = Math.max(numb[i], smooth(e * (i < nBig ? 1.7 : 1))); heat[i] = Math.min(1.2, heat[i] + e * DT * 7);
         }

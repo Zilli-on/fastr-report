@@ -54,7 +54,7 @@ h1, h2, h3, p { margin: 0; }
 .mark { display: block; position: relative; width: var(--mark-w); aspect-ratio: 1156 / 313; }
 .mark-img { width: 100%; }
 .lava-on .mark-img, .stills .mark-img { opacity: 0; }
-.still { position: absolute; left: -9%; top: -34%; width: 118%; max-width: none; -webkit-mask-image: radial-gradient(closest-side, #000 82%, transparent); mask-image: radial-gradient(closest-side, #000 82%, transparent); }
+.still { position: absolute; left: -9%; top: -34%; width: 118%; max-width: none; pointer-events: none; }
 html:not(.lava-on) .part:not(.hero, .you) .mark { display: none; }
 html:not(.lava-on, .stills) .you .mark { display: none; }
 
@@ -73,7 +73,7 @@ html:not(.lava-on, .stills) .you .mark { display: none; }
 .language span:not(.active) { opacity: .72; }
 
 /* 5 ─ Parts: each one fills the screen, with room before the next so the lamp runs free in between */
-.part { position: relative; isolation: isolate; min-height: 100svh; margin-bottom: 46svh; padding: 96px var(--gutter); display: grid; align-content: center; }
+.part { position: relative; isolation: isolate; overflow-x: clip; min-height: 100svh; margin-bottom: 46svh; padding: 96px var(--gutter); display: grid; align-content: center; }
 .part:last-child { margin-bottom: 0; }
 .title { font-weight: 720; font-stretch: 106%; font-size: clamp(2.6rem, 6.1vw, 6.6rem); line-height: .98; letter-spacing: -.035em; }
 .title > span { display: block; width: fit-content; }
@@ -89,7 +89,7 @@ html:not(.lava-on, .stills) .you .mark { display: none; }
 
 .hero { justify-items: center; margin-bottom: 60svh; }
 .hero h1 { display: grid; justify-items: center; font-weight: inherit; }
-.claim { margin-top: clamp(26px, 5svh, 52px); font-size: clamp(1.05rem, 1.45vw, 1.5rem); line-height: 1.2; font-weight: 500; letter-spacing: .02em; }
+.claim { position: relative; z-index: 1; margin-top: clamp(26px, 5svh, 52px); font-size: clamp(1.05rem, 1.45vw, 1.5rem); line-height: 1.2; font-weight: 500; letter-spacing: .02em; }
 .connect, .run { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; column-gap: clamp(24px, 5vw, 96px); --mark-w: min(43vw, 820px); }
 .connect .mark { order: 2; justify-self: end; }
 .run .copy { justify-self: end; }
@@ -167,7 +167,7 @@ html:not(.js) #imprint-dialog .close-button, html:not(.js) .footer-links { displ
   .connect, .run { grid-template-columns: minmax(0, 1fr); row-gap: 9svh; --mark-w: min(74vw, 680px); }
   .connect .mark, .run .mark { order: 0; justify-self: center; }
   .run .copy { justify-self: start; }
-  .connect .title, .run .title { font-size: clamp(1.75rem, 7.2vw, 4rem); }
+  .connect .title, .run .title { font-size: clamp(1.5rem, 7.2vw, 4rem); }
   .seen, .you { --mark-w: 74vw; }
   :root { --mark-w: 82vw; }
 }

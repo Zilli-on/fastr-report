@@ -57,6 +57,7 @@ test('reduced motion and no WebGL 2 get a rendered still and never load lava.js'
   assert.match(js, /if \(reduced\.matches \|\| !webgl2\) stills\(\);\n  else \{/);
   assert.match(js, /onLost: stills/, 'a lost context falls back to the still');
   const bytes = await readFile(new URL('site/assets/v13/logo.webp', root)); assert.ok(bytes.length < 120e3, `${bytes.length}`);
+  assert.match(css, /\.claim \{ position: relative; z-index: 1;/, 'the still reaches over the claim, the words stay in front');
 });
 
 test('the lava is lavender and lime belongs to FASTR only', () => {

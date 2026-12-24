@@ -35,3 +35,44 @@ Diese Datei wird vor der ersten Zeile Code committet und danach nur um Messwerte
 
 Je Runde ein frischer Agent. Er bekommt nur Fabis Wortlaut und Bildfolgen. Noten 1–10 für 3D-Eindruck, Dichte, Spaß,
 Lesbarkeit. Ziel: je ≥ 8. Höchstens 4 Runden. Wird das Ziel verfehlt, steht hier, woran es liegt.
+
+---
+
+## Messwerte (Endstand, 24.12.2026)
+
+Masse in Simulationszeit aus der Silhouette (`scripts/v13/masse.py`), Seite mit `seite.py`, Bildrate mit `../v12/fps.py`.
+
+| # | Ergebnis | Erfüllt |
+|---|---|---|
+| A1 | frischer Leser: „OG SPORTS“ in beiden Formaten. Sicherheit „OG“ 85 % (16:9) und 78 % (9:16), „SPORTS“ 97 % und 93 % | ja |
+| A2 | IoU 0,899 (Handy 0,901) | ja |
+| A3 | 100 % offen, 5 von 5 | ja |
+| A4 | 0,9 s | ja |
+| A5 | Handy 5 von 5: 100 % offen, nach 0,9 bis 1,1 s zurück | ja |
+| A6 | 0,2 % (höchstens 0,4 %) | ja |
+| A7 | kleinste IoU in 60 s 0,887 (Handy 0,888), Seegang in Film und Echtzeit angesehen | ja |
+| A8 | Seitenflächen und Verdeckung sichtbar, selbst angesehen | ja |
+| B1 | mit Scrollen und Maus je 2 Läufe: HD 530 59,1 / 59,1 fps, GTX 970 59,9 / 59,8 fps. Unter Fremdlast (CPU 70 bis 99 %). Die HD 530 senkt dafür selbst die Auflösung auf 0,8 | ja |
+| B2 | Mitte auf 0,0 px, 16,8 bis 20,9 px groß, Kontrast 14,8 : 1, mit darübergezogener Masse 11,6 : 1 | ja |
+| B3 | 375 / 820 / 1440: 0 px, 0 Fehler. 320 (nicht verlangt): 2 px über den Rand, wird abgeschnitten, kein Scrollen | ja |
+| B4 | kleinster Wert 11,6 : 1 | ja |
+| B5 | beide Fassungen angesehen. Dabei gefunden und behoben: Das Standbild verdeckte am Desktop den Claim | ja |
+| B6 | 24 von 24 Tests, Build grün | ja |
+| B7 | noch offen, folgt nach der Auslieferung | offen |
+
+Handy gedrosselt (Slow 4G, CPU 4×, Zwischenstand Runde 3): LCP 0,75 bis 0,94 s, CLS 0, Masse nach 2,2 bis 2,5 s, danach 48 bis 51 fps.
+
+A2 war im ersten Lauf mit 0,847 verfehlt. Geändert wurde die Masse (weniger Seegang), nicht die Schwelle.
+
+## Blindurteil (je Runde ein frischer Agent, Modell fable): Ziel verfehlt
+
+| Runde | 3D | Dichte | Spaß | Lesbarkeit | Danach geändert |
+|---|---|---|---|---|---|
+| 1 | 6 | 5 | 6 | 7 | abgerissene Masse wird rund, mehr Wölbung, größere Beulen, SPORTS heller |
+| 2 | 6,5 | 4,5 | 6 | 7,5 | opaker Körper statt Gel, enger Schatten, SPORTS steifer, Rühren knetet |
+| 3 | 6 | 5 | 7 | 8 | kurze Leine, Mindeststärke, lange Lichtbänder, Kontaktschatten, dunklerer Kern |
+| 4 | **7** | **6** | **7** | **8** | nur noch Standbild und Claim der ruhigen Fassung |
+
+Nur die Lesbarkeit erreicht 8. Woran es liegt: Zieht man **längs** durch einen Strich, bleiben zwei schmale Hälften stehen, und das wirkt
+dünn. Die Lichtbänder sind schmale Linien statt breiter Flächen, dadurch wirkt der Körper wie ein Ballon. Grenzen: Die Juroren sahen
+21 Einzelbilder, keine Bewegung. Zwischen den Runden schwanken Einzelurteile um etwa einen Punkt.
