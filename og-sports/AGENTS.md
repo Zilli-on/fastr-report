@@ -122,3 +122,8 @@ Full rationale, measurements and rollback: `docs/V8_LIQUID.md`. Replaces v5–v7
   the reduced-motion frame is a still, without WebGL the SVG stays on CSS grain.
 - The mark is never redrawn and never coloured: grey-scale shader only, a test enforces it.
 - v7 files (`film.js`, stills, `stick-viewer.js`) stay in the repo but are not loaded.
+
+## v14 — silver and the comet (2026-12-24, Fabi: "edles, glänzendes Silber", "die Maus unser Kometen-Logo")
+Full rationale: `docs/V14_SILBER_KOMET.md`. Replaces the lavender lines above where they conflict.
+- The mass, its light and the stage are neutral silver, no violet. Lime only on the FASTR button and the FASTR comet.
+- The pointer is the FASTR comet, traced from the kit file, never redrawn. Text fields keep the text cursor; reduced motion and no WebGL 2 keep the mouse.
