@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { startServer } from '../scripts/serve.mjs';
 
+// v16 (24.12.2026, docs/V16_ANKER.md): one fixed page, nothing scrolls, the logo is anchored in the middle, the other texts are layers one tap away.
 // v15 (24.12.2026, docs/V15_SCHNITT.md): the pointer is the right FASTR icon (head with two tails), cuts are a smooth field, SPORTS stands still.
 // v14 (24.12.2026, docs/V14_SILBER_KOMET.md): v13 in liquid silver, the pointer is the FASTR comet (comet.js).
 // v13 (24.12.2026, docs/V13_LOGO.md): the official OG SPORTS mark itself is the lava. lava.js (own particle fluid + WebGL 2)
@@ -17,7 +18,8 @@ const lava = await readFile(new URL('site/lava.js', root), 'utf8');
 const comet = await readFile(new URL('site/comet.js', root), 'utf8');
 const css = await readFile(new URL('site/styles.css', root), 'utf8');
 const originals = JSON.parse(await readFile(new URL('tests/original-assets.json', root), 'utf8'));
-const main = html.split('<main id="main">')[1].split('</main>')[0];
+const main = html.split('id="main">')[1].split('</main>')[0];
+const layer = id => html.split(`id="${id}">`)[1].split('</dialog>')[0];
 
 test('original brand assets stay byte-identical', async () => {
   for (const [name, expected] of Object.entries(originals)) {
@@ -28,23 +30,40 @@ test('original brand assets stay byte-identical', async () => {
 
 test('v13: one h1 with the official logo as first paint and the claim as plain text under it', () => {
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
-  const h1 = main.split('<h1')[1].split('</h1>')[0];
+  const h1 = html.split('<h1')[1].split('</h1>')[0];
   assert.match(h1, /<img alt="OG SPORTS" class="mark-img"[^>]*fetchpriority="high"[^>]*src="assets\/og-sports-white\.svg"/);
   assert.match(h1, /<\/span> <span class="claim"[^>]*>Own Greatness\.<\/span>$/, 'after the mark, outside of it: never liquid');
-  assert.match(css, /\.hero h1 \{ display: grid; justify-items: center;/);
   assert.doesNotMatch(lava, /Greatness/);
   for (const [img] of html.matchAll(/<img\b[^>]*>/g)) assert.match(img, /src="assets\/og-(?:mark|sports)-white\.svg"/, 'only official logo files');
   assert.doesNotMatch(html + js, /film\.js|film-warp|liquid\.js|mercury\.js|stick-viewer|<video/, 'v7-v11 effects are not loaded');
   assert.doesNotMatch(html, /Original Grind/i, 'no second claim anywhere on the page');
 });
 
-test('v13: every section has a place for the mark and its own behaviour', () => {
-  const kinds = [...main.matchAll(/data-lava="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(kinds, ['start', 'connect', 'run', 'seen', 'mark']);
-  for (const k of ['connect', 'run', 'seen']) assert.ok(lava.includes(`pose.${k}`), k);
-  assert.equal((main.match(/<section\b/g) || []).length, 5);
-  assert.equal((main.match(/class="mark"/g) || []).length, 5);
-  assert.ok((main.match(/data-solid=""/g) || []).length >= 11, 'words stay readable');
+test('v16: one fixed page that cannot scroll, the mark in the exact middle', () => {
+  assert.match(css, /\.js, \.js body \{ overflow: hidden; overscroll-behavior: none; touch-action: pinch-zoom; \}/, 'no scrolling, two fingers may zoom');
+  assert.match(css, /\.js body \{ position: fixed; inset: 0;[^}]*user-select: none;[^}]*-webkit-touch-callout: none;/);
+  assert.match(css, /\.js \.hero \.mark \{ position: absolute; left: 50%; top: 50%; transform: translate\(-50%, -50%\); \}/);
+  assert.doesNotMatch(css + js, /[^r]scroll-behavior|min-height: 100svh/);
+  assert.match(js, /addEventListener\('touchmove'[^\n]+preventDefault\(\); \}, \{ passive: false \}\);/);
+  assert.doesNotMatch(html, /maximum-scale|user-scalable/, 'zoom stays possible');
+});
+
+test('v16: the mark is anchored: nothing drags, leans or carries the body', () => {
+  assert.doesNotMatch(lava, /nudge|pose\.|getBoundingClientRect\(\); return r\.top/, 'nothing from the scrolling story is left');
+  assert.equal((lava.match(/turned\(M, /g) || []).length, 1, 'the inclination is set once and never changes');
+  assert.match(lava, /turned\(LM, sway\[0\], sway\[1\]\)/, 'only the studio light turns');
+});
+
+test('v16: every text of the old sections is still there, word for word, one tap away', async () => {
+  const pairs = JSON.parse(await readFile(new URL('tests/texts-v15.json', root), 'utf8')); assert.ok(pairs.length > 30);
+  for (const [de, en] of pairs) assert.ok(html.includes(`data-de="${de}" data-en="${en}"`), de);
+  const footer = html.split('<footer')[1].split('</footer>')[0];
+  for (const id of ['about-dialog', 'fastr-dialog', 'athletes-dialog', 'contact-dialog', 'imprint-dialog']) {
+    assert.ok(footer.includes(`data-dialog="${id}"`), id); assert.match(layer(id), /data-close=""/, id);
+  }
+  assert.match(layer('about-dialog'), /Die richtigen Menschen,.*die richtigen Marken,.*die richtigen Sportler\..*Aus Wien/s);
+  assert.match(layer('fastr-dialog'), /Wir laufen schnell\..*Und zusammen\..*Sprint-Club.*Mitlaufen/s);
+  assert.match(layer('athletes-dialog'), /Gesehen werden\..*Wir stehen hinter/s);
 });
 
 test('the canvas is decoration only and the effect loads on demand', () => {
@@ -59,15 +78,15 @@ test('the canvas is decoration only and the effect loads on demand', () => {
 test('reduced motion and no WebGL 2 get a rendered still, the normal pointer, and never load lava.js or comet.js', async () => {
   assert.match(js, /if \(reduced\.matches \|\| !webgl2\) stills\(\);\n  else \{/);
   assert.match(js, /onLost: stills/, 'a lost context falls back to the still');
-  const bytes = await readFile(new URL('site/assets/v15/logo.webp', root)); assert.ok(bytes.length < 120e3, `${bytes.length}`);
-  assert.match(css, /\.claim \{ position: relative; z-index: 1;/, 'the still reaches over the claim, the words stay in front');
+  const bytes = await readFile(new URL('site/assets/v16/logo.webp', root)); assert.ok(bytes.length < 120e3, `${bytes.length}`);
+  assert.match(css, /\.js \.claim \{ position: absolute; z-index: 1;/, 'the still reaches over the claim, the words stay in front');
 });
 
 test('the mass is neutral silver and lime belongs to FASTR only', () => {
   assert.match(css, /--lime: #e3ff23/);
   assert.deepEqual([...css.matchAll(/([^\n{}]*)\{[^{}]*var\(--lime\)/g)].map(m => m[1].trim()), ['.pill.lime']);
   assert.equal((html.match(/class="pill lime"/g) || []).length, 1);
-  assert.ok(html.split('data-lava="run"')[1].split('</section>')[0].includes('pill lime'));
+  assert.ok(layer('fastr-dialog').includes('pill lime'));
   const silver = lava.match(/const vec3 AG = vec3\(([^)]+)\)/)[1].split(',').map(Number); assert.ok(Math.max(...silver) - Math.min(...silver) <= .05, 'no colour in the metal');
   assert.doesNotMatch(lava, /LAV\b|pMid|pHot|violet|lavender/i, 'nothing violet is left'); assert.doesNotMatch(css, /111, 101, 146/);
   for (const line of lava.split('\n')) if (/LIME/.test(line) && !/const vec3/.test(line)) assert.match(line, /hand\.z/, 'lime light only where the FASTR comet is');
@@ -78,7 +97,7 @@ test('the footer reaches contact and the legal notice; the legal notice stays re
   assert.match(footer, /data-dialog="contact-dialog"/);
   assert.match(footer, /data-dialog="imprint-dialog"/);
   assert.match(footer, /© 2026 OG Sports GmbH · Wien/);
-  assert.match(css, /html:not\(\.js\) #imprint-dialog \{ display: block;/);
+  assert.match(css, /html:not\(\.js\) dialog \{ display: block;/);
 });
 
 test('the contact flow is labelled as a local draft and sends nothing', () => {

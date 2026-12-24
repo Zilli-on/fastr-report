@@ -1,9 +1,9 @@
-"""python stills.py <url?capture> : site/assets/v15/logo.webp, the silver logo at rest for reduced motion and no WebGL (own rendering of lava.js, cut free with its own hit mask)"""
+"""python stills.py <url?capture> : site/assets/v16/logo.webp, the silver logo at rest for reduced motion and no WebGL (own rendering of lava.js, cut free with its own hit mask)"""
 import io, os, sys
 import cv2, numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "site", "assets", "v15"); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "site", "assets", "v16"); os.makedirs(OUT, exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome", headless=True, args=["--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=d3d11"])
     pg = b.new_page(viewport={"width": 1600, "height": 1000}, device_scale_factor=1.5); pg.goto(sys.argv[1]); pg.wait_for_function("window.__lava", timeout=30000); pg.wait_for_timeout(300)

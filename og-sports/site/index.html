@@ -17,62 +17,52 @@
 <meta content="website" property="og:type"/>
 <link as="font" crossorigin="" href="fonts/archivo-var-latin.woff2" rel="preload" type="font/woff2"/>
 <link href="styles.css" rel="stylesheet"/>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" data-de="Zum Inhalt" data-en="Skip to content" href="#main">Zum Inhalt</a>
-
-<!-- v15 (Fabi 24.12.2026): the OG SPORTS mark itself is liquid silver. A heavy liquid whose resting shape is the official logo; you
-     cut through it, it wobbles and flows back (lava.js, own field simulation + WebGL 2). The pointer is the FASTR
-     icon, a head with two tails (comet.js). Both: docs/V15_SCHNITT.md. Every .mark is a
-     place the mass flows to while you scroll. Only the mark is liquid, all words are real, sharp text. -->
+<!-- v16 (Fabi 24.12.2026): one fixed page, nothing scrolls. The OG SPORTS mark stands in the middle, in liquid silver, anchored: a
+     finger cuts it only where it is, and it flows back (lava.js, own field simulation + WebGL 2). The pointer is the FASTR icon
+     (comet.js). Everything else lies one tap away in layers over the page. docs/V16_ANKER.md -->
 <header class="site-header">
-<a aria-label="OG SPORTS — Start" class="brand" data-solid="" data-label-de="OG SPORTS — Start" data-label-en="OG SPORTS — Home" href="#start"><img alt="" height="313" src="assets/og-sports-white.svg" width="1156"/></a>
-<p class="header-actions" data-solid=""><button aria-label="Switch to English" class="language" type="button"><span class="lang-de active">DE</span><span aria-hidden="true">/</span><span class="lang-en">EN</span></button><button data-dialog="contact-dialog" type="button"><span data-de="Kontakt" data-en="Contact">Kontakt</span></button></p>
+<button aria-label="Switch to English" class="language" type="button"><span class="lang-de active">DE</span><span aria-hidden="true">/</span><span class="lang-en">EN</span></button>
 </header>
-<main id="main">
-<section aria-labelledby="start-title" class="part hero" data-lava="start" id="start">
-<h1 id="start-title"><span class="mark"><img alt="OG SPORTS" class="mark-img" decoding="async" fetchpriority="high" height="313" src="assets/og-sports-white.svg" width="1156"/></span> <span class="claim" data-de="Own Greatness." data-en="Own Greatness." data-solid="">Own Greatness.</span></h1>
-</section>
-
-<section aria-labelledby="link-title" class="part connect" data-lava="connect" id="verbindung">
-<div aria-hidden="true" class="mark"></div>
-<div class="copy">
-<h2 class="title" id="link-title"><span data-de="Die richtigen Menschen," data-en="The right people," data-solid="">Die richtigen Menschen,</span> <span data-de="die richtigen Marken," data-en="the right brands," data-solid="">die richtigen Marken,</span> <span data-de="die richtigen Sportler." data-en="the right athletes." data-solid="">die richtigen Sportler.</span></h2>
-<p class="text" data-de="Aus Wien, für Österreich und darüber hinaus." data-en="From Vienna, for Austria and beyond." data-solid="">Aus Wien, für Österreich und darüber hinaus.</p>
-</div>
-</section>
-
-<section aria-labelledby="run-title" class="part run" data-lava="run" id="fastr">
-<div aria-hidden="true" class="mark"></div>
-<div class="copy">
-<h2 class="title" id="run-title"><span data-de="Wir laufen schnell." data-en="We run fast." data-solid="">Wir laufen schnell.</span> <span data-de="Und zusammen." data-en="And together." data-solid="">Und zusammen.</span></h2>
-<p class="text" data-de="FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS." data-en="FASTR is our sprint club in Vienna and the first format by OG SPORTS." data-solid="">FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS.</p>
-<a class="pill lime" data-solid="" href="https://fastr30.com/join" rel="noopener noreferrer" target="_blank"><span data-de="Mitlaufen" data-en="Run with us">Mitlaufen</span><span aria-hidden="true"> ↗</span></a>
-</div>
-</section>
-
-<section aria-labelledby="athlete-title" class="part seen" data-lava="seen" id="sportler">
-<div aria-hidden="true" class="mark"></div>
-<div class="copy">
-<h2 class="title" data-de="Gesehen werden." data-en="Being seen." data-solid="" id="athlete-title">Gesehen werden.</h2>
-<p class="text" data-de="Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen." data-en="We back athletes who deserve to be seen, and connect them with brands that fit them." data-solid="">Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen.</p>
-</div>
-</section>
-
-<section aria-labelledby="you-title" class="part you" data-lava="mark" id="du">
-<div aria-hidden="true" class="mark"></div>
-<div class="copy">
-<h2 class="title small" data-de="Sportler, Marke oder einfach dabei?" data-en="Athlete, brand, or simply in?" data-solid="" id="you-title">Sportler, Marke oder einfach dabei?</h2>
-<button class="pill" data-dialog="contact-dialog" data-solid="" type="button"><span data-de="Schreib uns." data-en="Write to us.">Schreib uns.</span></button>
-</div>
-</section>
+<main class="hero" id="main">
+<h1><span class="mark"><img alt="OG SPORTS" class="mark-img" decoding="async" draggable="false" fetchpriority="high" height="313" src="assets/og-sports-white.svg" width="1156"/></span> <span class="claim" data-de="Own Greatness." data-en="Own Greatness.">Own Greatness.</span></h1>
 </main>
 <div aria-hidden="true" class="stage"><canvas id="lava-canvas"></canvas></div>
 
 <footer class="footer">
-<p class="footer-line">© 2026 OG Sports GmbH · Wien</p>
-<p class="footer-links"><button data-dialog="contact-dialog" type="button"><span data-de="Kontakt" data-en="Contact">Kontakt</span></button><button data-dialog="imprint-dialog" type="button"><span data-de="Impressum" data-en="Legal notice">Impressum</span></button></p>
+<nav aria-label="Mehr über OG SPORTS" class="more" data-label-de="Mehr über OG SPORTS" data-label-en="More about OG SPORTS"><button aria-haspopup="dialog" data-dialog="about-dialog" type="button"><span data-de="Über uns" data-en="About">Über uns</span></button><button aria-haspopup="dialog" data-dialog="fastr-dialog" type="button"><span data-de="FASTR" data-en="FASTR">FASTR</span></button><button aria-haspopup="dialog" data-dialog="athletes-dialog" type="button"><span data-de="Sportler" data-en="Athletes">Sportler</span></button><button aria-haspopup="dialog" data-dialog="contact-dialog" type="button"><span data-de="Kontakt" data-en="Contact">Kontakt</span></button></nav>
+<p class="footer-line"><span>© 2026 OG Sports GmbH · Wien</span><button aria-haspopup="dialog" data-dialog="imprint-dialog" type="button"><span data-de="Impressum" data-en="Legal notice">Impressum</span></button></p>
 </footer>
+
+<dialog aria-labelledby="about-title" class="notes-dialog layer" id="about-dialog">
+<div class="dialog-bar"><span class="label" data-de="OG SPORTS / Über uns" data-en="OG SPORTS / About">OG SPORTS / Über uns</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>
+<div class="notes-inner">
+<h2 class="title" id="about-title"><span data-de="Die richtigen Menschen," data-en="The right people,">Die richtigen Menschen,</span> <span data-de="die richtigen Marken," data-en="the right brands,">die richtigen Marken,</span> <span data-de="die richtigen Sportler." data-en="the right athletes.">die richtigen Sportler.</span></h2>
+<p class="text" data-de="Aus Wien, für Österreich und darüber hinaus." data-en="From Vienna, for Austria and beyond.">Aus Wien, für Österreich und darüber hinaus.</p>
+<button class="pill" data-dialog="contact-dialog" type="button"><span data-de="Schreib uns." data-en="Write to us.">Schreib uns.</span></button>
+</div>
+</dialog>
+
+<dialog aria-labelledby="fastr-title" class="notes-dialog layer" id="fastr-dialog">
+<div class="dialog-bar"><span class="label" data-de="OG SPORTS / FASTR" data-en="OG SPORTS / FASTR">OG SPORTS / FASTR</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>
+<div class="notes-inner">
+<h2 class="title" id="fastr-title"><span data-de="Wir laufen schnell." data-en="We run fast.">Wir laufen schnell.</span> <span data-de="Und zusammen." data-en="And together.">Und zusammen.</span></h2>
+<p class="text" data-de="FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS." data-en="FASTR is our sprint club in Vienna and the first format by OG SPORTS.">FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS.</p>
+<a class="pill lime" href="https://fastr30.com/join" rel="noopener noreferrer" target="_blank"><span data-de="Mitlaufen" data-en="Run with us">Mitlaufen</span><span aria-hidden="true"> ↗</span></a>
+</div>
+</dialog>
+
+<dialog aria-labelledby="athletes-title" class="notes-dialog layer" id="athletes-dialog">
+<div class="dialog-bar"><span class="label" data-de="OG SPORTS / Sportler" data-en="OG SPORTS / Athletes">OG SPORTS / Sportler</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>
+<div class="notes-inner">
+<h2 class="title" data-de="Gesehen werden." data-en="Being seen." id="athletes-title">Gesehen werden.</h2>
+<p class="text" data-de="Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen." data-en="We back athletes who deserve to be seen, and connect them with brands that fit them.">Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen.</p>
+<button class="pill" data-dialog="contact-dialog" type="button"><span data-de="Schreib uns." data-en="Write to us.">Schreib uns.</span></button>
+</div>
+</dialog>
 
 <dialog aria-labelledby="contact-title" class="notes-dialog contact-dialog" id="contact-dialog">
 <div class="dialog-bar"><span class="label" data-de="OG SPORTS / Kontakt" data-en="OG SPORTS / Contact">OG SPORTS / Kontakt</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>

@@ -1,4 +1,4 @@
-/* OG SPORTS v15 — the pointer is the FASTR icon: a full round head with exactly two tails (own 2D canvas code, no library, docs/V15_SCHNITT.md).
+/* OG SPORTS v16 — the pointer is the FASTR icon: a full round head with exactly two tails (own 2D canvas code, no library, docs/V15_SCHNITT.md).
    The centre of the head is the exact pointer position, drawn in the same frame the browser reports it. The tails hang on a rope
    behind it: they follow the way the hand went, stretch with speed and come back to the pose of the icon when it rests. They live like
    a flame, thick places travel along them like in a lava lamp, and their tips let go of small drops that flare up and burn out. */
@@ -26,7 +26,7 @@ export function comet({ capture = false } = {}) {
   const JOINTS = 9, rope = Array.from({ length: JOINTS }, () => [0, 0]), drops = [], tips = TAILS.map(() => ({ x: 0, y: 0, due: Math.random(), last: null }));
   const at = { x: 0, y: 0, on: false, touch: false, life: 0, still: 0, vx: 0, vy: 0, px: 0, py: 0, over: 0, dark: 0, press: 0, gust: 0, calm: 0 };
   let time = 0, mode = 'free', paper = false, seen = false;
-  const radius = () => (at.touch ? 13.5 : 12.5);
+  const radius = () => (at.touch ? 15 : 12.5);                          // under a finger it is bigger: the tails must reach out from below it
 
   const layRope = a => { for (let i = 0; i < JOINTS; i++) { rope[i][0] = at.x + Math.cos(a) * i * radius() * .62; rope[i][1] = at.y + Math.sin(a) * i * radius() * .62; } };
   function move(x, y, touch = false) {
@@ -128,7 +128,7 @@ export function comet({ capture = false } = {}) {
   function look(e) {
     const field = e?.closest?.('textarea, input:not([type=radio], [type=checkbox])'), link = e?.closest?.('a, button, label, summary, [role=button]'), wasLink = mode === 'link';
     mode = field ? 'text' : link ? 'link' : e?.closest?.('[data-solid], p, h2, h3, dl') ? 'read' : 'free'; if (mode === 'link' && !wasLink) at.press = .5;
-    paper = !!e?.closest?.('.pill, .skip') || !!(e?.closest?.('dialog') && e.tagName !== 'DIALOG') && !e.closest('.button');
+    paper = !!e?.closest?.('.pill, .skip, .button') || !!e?.closest?.('label')?.querySelector('input:checked');      // light areas turn it to ink
   }
 
   const api = { move, off, look, press: () => { at.press = 1; burst(7); }, advance(sec) { for (let i = Math.max(1, Math.round(sec * 60)); i > 0; i--) step(1 / 60); draw(); }, get head() { return [at.x, at.y, at.life]; }, get drops() { return drops.length; }, get mode() { return mode; }, get drawn() { return drawn; }, set fire(v) { fire = v; }, clean() { drops.length = 0; draw(); } };
@@ -140,13 +140,13 @@ export function comet({ capture = false } = {}) {
       addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && e.button === 0) api.press(); }, { passive: true });
       root.addEventListener('pointerleave', off); addEventListener('blur', off);
     }
-    let from = null;                                     // a finger: the comet is there while it drags, then it burns out
-    addEventListener('touchstart', e => { const q = e.touches[0]; from = [q.clientX, q.clientY]; }, { passive: true });
-    addEventListener('touchmove', e => { const q = e.touches[0]; if (from && Math.hypot(q.clientX - from[0], q.clientY - from[1]) > 6) { mode = 'free'; paper = !!e.target.closest?.('dialog'); move(q.clientX, q.clientY, true); } }, { passive: true });
-    for (const n of ['touchend', 'touchcancel']) addEventListener(n, () => { from = null; if (at.touch) off(); }, { passive: true });
+    let id = null; const mine = e => [...e.changedTouches].find(q => q.identifier === id);      // a finger: the comet is there from the first moment, then it burns out
+    addEventListener('touchstart', e => { if (e.touches.length > 1) { id = null; if (at.touch) off(); return; } if (e.target.closest?.('dialog, button, a')) return; const q = e.changedTouches[0]; id = q.identifier; mode = 'free'; paper = false; at.on = false; at.life = Math.min(at.life, .04); move(q.clientX, q.clientY, true); }, { passive: true });
+    addEventListener('touchmove', e => { const q = mine(e); if (q) move(q.clientX, q.clientY, true); }, { passive: true });
+    for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (mine(e)) { id = null; off(); } }, { passive: true });
     let last = 0; const tick = now => {
       requestAnimationFrame(tick); let dt = (now - last) / 1000; last = now; if (document.hidden || !(dt > 0)) return; dt = Math.min(dt, .05);
-      if (at.on && !at.touch && (scan += dt) > .12) { scan = 0; const e = document.elementFromPoint(at.x, at.y); if (e && e !== under) look(under = e); }      // the page may have scrolled under a resting pointer
+      if (at.on && !at.touch && (scan += dt) > .12) { scan = 0; const e = document.elementFromPoint(at.x, at.y); if (e && e !== under) look(under = e); }      // a layer may have opened under a resting pointer
       if (at.life < .01 && !at.on && !drops.length && !dirty) return; step(dt); draw(); drawn = [at.x, at.y, now];
     }; requestAnimationFrame(tick);
   }
