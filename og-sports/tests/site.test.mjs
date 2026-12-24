@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { Script } from 'node:vm';
 import { startServer } from '../scripts/serve.mjs';
 
+// v15 (24.12.2026, docs/V15_SCHNITT.md): the pointer is the right FASTR icon (head with two tails), cuts are a smooth field, SPORTS stands still.
 // v14 (24.12.2026, docs/V14_SILBER_KOMET.md): v13 in liquid silver, the pointer is the FASTR comet (comet.js).
 // v13 (24.12.2026, docs/V13_LOGO.md): the official OG SPORTS mark itself is the lava. lava.js (own particle fluid + WebGL 2)
 // keeps it as the resting shape; the claim under it is plain text. These tests pin the structure, the logo origin, the
@@ -58,7 +59,7 @@ test('the canvas is decoration only and the effect loads on demand', () => {
 test('reduced motion and no WebGL 2 get a rendered still, the normal pointer, and never load lava.js or comet.js', async () => {
   assert.match(js, /if \(reduced\.matches \|\| !webgl2\) stills\(\);\n  else \{/);
   assert.match(js, /onLost: stills/, 'a lost context falls back to the still');
-  const bytes = await readFile(new URL('site/assets/v14/logo.webp', root)); assert.ok(bytes.length < 120e3, `${bytes.length}`);
+  const bytes = await readFile(new URL('site/assets/v15/logo.webp', root)); assert.ok(bytes.length < 120e3, `${bytes.length}`);
   assert.match(css, /\.claim \{ position: relative; z-index: 1;/, 'the still reaches over the claim, the words stay in front');
 });
 

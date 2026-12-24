@@ -1,20 +1,19 @@
-/* OG SPORTS v14 — the pointer is the FASTR comet (own 2D canvas code, no library, docs/V14_SILBER_KOMET.md).
-   The ring of the mark is the exact pointer position, drawn in the same frame the browser reports it. The flames hang on a rope
-   behind it: they follow the way the hand went, stretch with speed and come back to the pose of the mark when it rests. Their tips
-   dissolve into drops that stay joined by a neck for a moment (lava lamp), let go, flare up and burn out (flame). */
+/* OG SPORTS v15 — the pointer is the FASTR icon: a full round head with exactly two tails (own 2D canvas code, no library, docs/V15_SCHNITT.md).
+   The centre of the head is the exact pointer position, drawn in the same frame the browser reports it. The tails hang on a rope
+   behind it: they follow the way the hand went, stretch with speed and come back to the pose of the icon when it rests. They live like
+   a flame, thick places travel along them like in a lava lamp, and their tips let go of small drops that flare up and burn out. */
 
-/* outline of FASTR_Comet_Symbol.webp, traced, never redrawn (IoU 0.99): pairs in units of the head's radius, origin = centre of the
-   ring, x along the longest flame. POSE is the angle that flame has in the mark. */
-const MARK = [4.91,0,3.76,-.04,1.46,-.08,.72,-.1,.71,-.09,.72,.04,.71,.12,.7,.23,.66,.32,2.08,.5,2.09,.51,1.75,.52,.52,.53,.38,.65,.23,.71,.08,.74,-.03,.74,-.15,.73,-.26,.7,-.36,.65,-.47,.57,-.56,.49,-.62,.41,-.66,.34,-.71,.2,-.74,.08,-.74,-.03,-.73,-.16,-.69,-.29,-.62,-.4,-.52,-.53,-.44,-.59,-.32,-.65,-.22,-.69,-.08,-.71,.06,-.7,.15,-.69,.24,-.66,.38,-.58,1.25,-.52,1.83,-.46,1.86,-.45,1.86,-.44,1.46,-.38,.7,-.25,.68,-.23,3,-.36,4.25,-.44,4.26,-.45,3.1,-.55,2.02,-.63,.94,-.74,.94,-.75,1.74,-.9,1.97,-.94,1.97,-.95,.55,-.96,.02,-.97,-.21,-.95,-.37,-.92,-.54,-.84,-.62,-.79,-.7,-.73,-.8,-.62,-.86,-.54,-.94,-.38,-.99,-.18,-1.01,.03,-1.01,.12,-.99,.23,-.94,.39,-.85,.56,-.73,.71,-.63,.8,-.55,.85,-.46,.91,-.35,.95,-.16,1,.06,1.02,1.81,.93,1.82,.92,1.81,.91,.92,.8,.91,.79,1,.78,1.66,.7,2.37,.63,3.09,.58,3.1,.57,3.09,.57,2.74,.53,2.08,.45,1.39,.34,1.38,.33,1.38,.32,1.8,.28,3.58,.13,4.88,.01];
-const POSE = -42.73 * Math.PI / 180;
-const TIPS = [[4.9, 0, 1], [4.25, -.44, .85], [3.09, .57, .4], [1.96, -.94, .22], [2.08, .51, .15]];     // the two long tails, then the small flames: [along, across, share of the drops]
+/* the two tails of og-fastr-icon-lime.svg (Portal-Rekonstruktion v1.0), point by point, never redrawn: from the head to the tip, one edge and
+   the other edge [x, y, x, y], in units of the head's radius, origin = centre of the head, x along the tails. POSE is their angle in the icon */
+const TAILS = [
+  [.72,-.007,.58,.73,.986,.078,.87,.746,1.244,.156,1.15,.757,1.493,.227,1.419,.762,1.735,.29,1.678,.763,1.97,.347,1.928,.76,2.199,.397,2.169,.752,2.422,.441,2.403,.741,2.64,.479,2.629,.727,2.853,.511,2.849,.71,3.063,.536,3.062,.69,3.27,.556,3.271,.669,3.474,.57,3.476,.646,3.675,.578,3.677,.622,3.875,.579,3.876,.599,4.074,.574,4.074,.576,4.139,.57,4.139,.57],
+  [.464,-.825,.545,-.13,.721,-.819,.788,-.192,.97,-.811,1.024,-.25,1.211,-.8,1.253,-.303,1.444,-.788,1.475,-.35,1.671,-.773,1.693,-.394,1.891,-.756,1.905,-.432,2.105,-.737,2.112,-.465,2.314,-.716,2.316,-.493,2.517,-.693,2.516,-.516,2.717,-.669,2.713,-.533,2.912,-.642,2.907,-.544,3.104,-.615,3.1,-.549,3.294,-.585,3.291,-.548,3.482,-.555,3.48,-.539,3.669,-.525,3.668,-.523,3.731,-.516,3.731,-.516]];
+const POSE = -166.8 * Math.PI / 180;
 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, k) => a + (b - a) * k, smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const near = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 export function comet({ capture = false } = {}) {
-  /* long edges get points in between, so the flames can bend */
-  const pts = []; for (let i = 0; i < MARK.length; i += 2) { const j = (i + 2) % MARK.length, a = MARK[i], b = MARK[i + 1], c = MARK[j], d = MARK[j + 1], n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / .3)); for (let k = 0; k < n; k++) pts.push(mix(a, c, k / n), mix(b, d, k / n)); }
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d'); if (!g || !canvas.showPopover) return null;
   canvas.className = 'comet'; canvas.setAttribute('aria-hidden', 'true'); canvas.popover = 'manual'; document.body.append(canvas); canvas.showPopover();
   /* an opened dialog lies in the top layer: the comet goes on top of it again */
@@ -24,10 +23,10 @@ export function comet({ capture = false } = {}) {
   const size = () => { W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); dirty = null; };
   size(); addEventListener('resize', size);
 
-  const JOINTS = 9, rope = Array.from({ length: JOINTS }, () => [0, 0]), drops = [], tips = TIPS.map(() => ({ x: 0, y: 0, due: Math.random(), last: null }));
+  const JOINTS = 9, rope = Array.from({ length: JOINTS }, () => [0, 0]), drops = [], tips = TAILS.map(() => ({ x: 0, y: 0, due: Math.random(), last: null }));
   const at = { x: 0, y: 0, on: false, touch: false, life: 0, still: 0, vx: 0, vy: 0, px: 0, py: 0, over: 0, dark: 0, press: 0, gust: 0, calm: 0 };
   let time = 0, mode = 'free', paper = false, seen = false;
-  const radius = () => (at.touch ? 19 : 14);
+  const radius = () => (at.touch ? 13.5 : 12.5);
 
   const layRope = a => { for (let i = 0; i < JOINTS; i++) { rope[i][0] = at.x + Math.cos(a) * i * radius() * .62; rope[i][1] = at.y + Math.sin(a) * i * radius() * .62; } };
   function move(x, y, touch = false) {
@@ -37,23 +36,28 @@ export function comet({ capture = false } = {}) {
   function burst(n) { const R = radius(); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 30 + 90 * Math.random(); drop(at.x + Math.cos(a) * R * .85, at.y + Math.sin(a) * R * .85, Math.cos(a) * v, Math.sin(a) * v - 20, R * (.12 + .16 * Math.random()), .35 + .45 * Math.random()); } }
   function drop(x, y, vx, vy, r, life, prev = null) { if (drops.length > 260) drops.shift(); const d = { x, y, vx, vy, r, life, age: 0, ph: Math.random() * 6.283, prev, size: 0 }; drops.push(d); return d; }
 
-  /* a point of the mark → screen: the head is stiff, everything behind it lies along the rope */
-  let stretch = 1, dirs = new Float32Array(JOINTS), R = 14, tail = 1;
+  /* a point of the icon → screen: the head is stiff, everything behind it lies along the rope */
+  let stretch = 1, dirs = new Float32Array(JOINTS), R = 12.5, tail = 1, fire = 1;
   function onto(s, n, out) {
-    const f = s > .7 ? smooth((s - .7) / 3.6) : 0;
-    if (f) { const v = n * 2.1 + s * 1.15; n += f * (.13 * Math.sin(v - time * 7.3) + .07 * Math.sin(v * 1.9 - time * 12.1 + 1.3)) * (.65 + .8 * at.gust); s += f * (.20 * Math.sin(time * 8.7 + n * 5.1) + .13 * Math.sin(time * 14.3 - n * 3.7)); s = .7 + (s - .7) * stretch * tail; n *= 1 - .18 * f * (stretch - 1); }
+    if (s > .7) { const f = smooth((s - .7) / 3.2); s = .7 + (s - .7) * stretch * tail; n *= 1 - .22 * f * (stretch - 1); }
     const a0 = dirs[0]; if (s <= .7) { out[0] = at.x + (Math.cos(a0) * s - Math.sin(a0) * n) * R; out[1] = at.y + (Math.sin(a0) * s + Math.cos(a0) * n) * R; return; }
     const q = clamp((s - .7) / .62 / stretch, 0, JOINTS - 1.001), i = q | 0, k = q - i, a = dirs[i] + near(dirs[i], dirs[Math.min(i + 1, JOINTS - 1)]) * k, seg = .62 * stretch * R;
     let x = at.x + Math.cos(a0) * .7 * R, y = at.y + Math.sin(a0) * .7 * R; for (let j = 0; j < i; j++) { const b = dirs[j] + near(dirs[j], dirs[j + 1]) * .5; x += Math.cos(b) * seg; y += Math.sin(b) * seg; }
     const b = dirs[i] + near(dirs[i], a) * .5; x += Math.cos(b) * seg * k; y += Math.sin(b) * seg * k; out[0] = x - Math.sin(a) * n * R; out[1] = y + Math.cos(a) * n * R;
   }
 
-  const o2 = [0, 0];
+  /* one station of a tail: the middle sways like a flame, the thickness breathes, both more towards the tip. The two tails never move alike */
+  const o2 = [0, 0], station = [0, 0, 0, 0];
+  function flame(q, i) {
+    const T = TAILS[q], ax = T[i], ay = T[i + 1], bx = T[i + 2], by = T[i + 3], s = (ax + bx) / 2, f = smooth((s - .8) / 3) * fire, g = 1 + .9 * at.gust, p = q * 2.4;
+    const lift = f * g * (.055 * Math.sin(s * 2.1 - time * 6.1 + p) + .035 * Math.sin(s * 3.7 - time * 10.3 + p * 1.7)), wide = 1 + fire * smooth((s - .9) / 1) * (.22 * Math.sin(s * 2.9 - time * 4.3 + p * 1.3) + .10 * at.gust), pulse = f * (.10 * Math.sin(time * 7.7 + p) + .07 * Math.sin(time * 12.9 + p * 2.2));
+    const cx = s + pulse, cy = (ay + by) / 2 + lift, hx = (ax - bx) / 2 * wide, hy = (ay - by) / 2 * wide; station[0] = cx + hx; station[1] = cy + hy; station[2] = cx - hx; station[3] = cy - hy;
+  }
   function step(dt) {
     time += dt; const k = 1 - Math.exp(-dt * 14), mx = at.x - at.px, my = at.y - at.py; at.vx += (mx / dt - at.vx) * k; at.vy += (my / dt - at.vy) * k; at.px = at.x; at.py = at.y;
     const v = Math.hypot(at.vx, at.vy); at.still = v < 25 ? at.still + dt : 0; at.gust = smooth(v / 900);
     at.life += ((at.on && mode !== 'text' ? 1 : 0) - at.life) * (1 - Math.exp(-dt * (at.on && mode !== 'text' ? 16 : 9))); at.over += ((mode === 'link' ? 1 : 0) - at.over) * (1 - Math.exp(-dt * 15)); at.calm += ((mode === 'read' ? 1 : 0) - at.calm) * (1 - Math.exp(-dt * 10)); at.dark += ((paper ? 1 : 0) - at.dark) * (1 - Math.exp(-dt * 18)); at.press *= Math.exp(-dt * 9);
-    R = radius(); stretch += (1 + 1.0 * smooth(v / 2200) - stretch) * (1 - Math.exp(-dt * 11)); tail = 1 - .52 * at.over;
+    R = radius(); stretch += (1 + 1.0 * smooth(v / 2200) - stretch) * (1 - Math.exp(-dt * 11)); tail = 1 - .30 * at.over;
 
     /* the rope: every joint keeps its distance to the one before it; at rest it turns back to the pose of the mark, tip last */
     const seg = R * .62, home = smooth((at.still - .10) / .7);
@@ -66,13 +70,13 @@ export function comet({ capture = false } = {}) {
 
     /* drops leave the tips: a few at rest, a string of them on the way */
     tips.forEach((t, n) => {
-      const [s, c, share] = TIPS[n]; onto(s * .93, c, o2); const x = o2[0], y = o2[1];
+      const T = TAILS[n], share = 1; flame(n, T.length - 8); const s = (station[0] + station[2]) / 2; onto(s, (station[1] + station[3]) / 2, o2); const x = o2[0], y = o2[1];
       if (at.life > .5 && at.on) {
         const way = seen ? Math.hypot(x - t.x, y - t.y) : 0; t.due += share * (dt * 5.2 + Math.min(way, 400) / (R * 1.05)) * (1 - .75 * at.over);
         const count = Math.min(9, t.due | 0); t.due -= t.due | 0;
         for (let j = 0; j < count; j++) {
           const u = (j + Math.random()) / count, a = dirs[Math.min(JOINTS - 1, 1 + s | 0)], big = Math.random() ** 1.6, jit = R * .16;
-          const d = drop(mix(t.x, x, seen ? u : 1) + (Math.random() - .5) * jit, mix(t.y, y, seen ? u : 1) + (Math.random() - .5) * jit, Math.cos(a) * R * (2.2 + 2 * Math.random()) + at.vx * .10, Math.sin(a) * R * (2.2 + 2 * Math.random()) + at.vy * .10 - R * .8, R * (.19 + .27 * big) * (n > 1 ? .7 : 1), (.30 + .62 * Math.random() ** 1.5) * (at.touch ? 1.15 : 1), t.last && t.last.age < .5 ? t.last : null); t.last = d;
+          const d = drop(mix(t.x, x, seen ? u : 1) + (Math.random() - .5) * jit, mix(t.y, y, seen ? u : 1) + (Math.random() - .5) * jit, Math.cos(a) * R * (2.2 + 2 * Math.random()) + at.vx * .10, Math.sin(a) * R * (2.2 + 2 * Math.random()) + at.vy * .10 - R * .8, R * (.13 + .20 * big), (.30 + .62 * Math.random() ** 1.5) * (at.touch ? 1.15 : 1), t.last && t.last.age < .5 ? t.last : null); t.last = d;
         }
       } else t.last = null;
       t.x = x; t.y = y;
@@ -86,7 +90,7 @@ export function comet({ capture = false } = {}) {
     }
   }
 
-  /* lime = FASTR. Silver white at the head, lime in the flames, a dark ember at the very end; ink on paper */
+  /* lime = FASTR. The icon is plain lime, only a burning drop turns white for a moment; ink on paper */
   const tone = (r, gg, b, a) => `rgba(${r | 0},${gg | 0},${b | 0},${a.toFixed(3)})`;
   function shade(hot, a) { const k = at.dark, r = mix(227, 246, hot), gr = mix(255, 249, hot), b = mix(35, 253, hot); return tone(mix(r, 10, k), mix(gr, 10, k), mix(b, 10, k), a); }
   const halo = document.createElement('canvas'); { halo.width = halo.height = 128; const h = halo.getContext('2d'), q = h.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(227,255,35,.55)'); q.addColorStop(.35, 'rgba(227,255,35,.16)'); q.addColorStop(1, 'rgba(227,255,35,0)'); h.fillStyle = q; h.fillRect(0, 0, 128, 128); }
@@ -108,25 +112,26 @@ export function comet({ capture = false } = {}) {
       for (const d of drops) { const u = d.age / d.life, f = smooth((u - .45) / .25) * smooth((1 - u) / .25); g.globalAlpha = light * (.20 + .75 * f); const z = d.r * (2.6 + 2.2 * f); box(d.x, d.y, z + 1); g.drawImage(halo, d.x - z, d.y - z, z * 2, z * 2); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
 
     /* the mark itself */
-    const L = 4.9 * R * stretch * tail, a = dirs[2], ex = at.x + Math.cos(a) * L, ey = at.y + Math.sin(a) * L; box(ex, ey, R * 3); const open = 1 + .80 * at.over + .5 * at.press, shown = at.life;
-    const path = new Path2D(); for (let i = 0; i < pts.length; i += 2) { let s = pts[i], n = pts[i + 1]; if (at.over > .01 && s * s + n * n < .64) { const wide = 1 + .20 * at.over; s *= wide; n *= wide; } onto(s, n, o2); const px = at.x + (o2[0] - at.x) * open * shown, py = at.y + (o2[1] - at.y) * open * shown; box(px, py, 4); i ? path.lineTo(px, py) : path.moveTo(px, py); } path.closePath();
-    const ink = g.createLinearGradient(at.x - Math.cos(dirs[0]) * R, at.y - Math.sin(dirs[0]) * R, ex, ey), dim = shown * (1 - .74 * at.over) * (1 - .45 * at.calm), veil = light * shown * (1 - .85 * at.over) * (1 - .5 * at.calm);
-    ink.addColorStop(0, shade(.62, shown)); ink.addColorStop(.28 / stretch, shade(.22, mix(shown, dim, .8))); ink.addColorStop(.52, shade(0, dim)); ink.addColorStop(1, shade(0, dim * .92));
+    const L = 4.1 * R * stretch * tail, a = dirs[2], ex = at.x + Math.cos(a) * L, ey = at.y + Math.sin(a) * L; box(ex, ey, R * 3); const open = 1 + .22 * at.over + .22 * at.press, shown = at.life;
+    const path = new Path2D(), hr = R * open * shown; path.arc(at.x, at.y, hr, 0, 6.2832); box(at.x, at.y, hr + 4);
+    const put = (x, y, first) => { onto(x, y, o2); const px = at.x + (o2[0] - at.x) * open * shown, py = at.y + (o2[1] - at.y) * open * shown; box(px, py, 4); first ? path.moveTo(px, py) : path.lineTo(px, py); };
+    TAILS.forEach((T, q) => { const one = [], two = []; for (let i = 0; i < T.length; i += 4) { flame(q, i); one.push(station[0], station[1]); two.push(station[2], station[3]); } for (let i = 0; i < one.length; i += 2) put(one[i], one[i + 1], !i); for (let i = two.length - 2; i >= 0; i -= 2) put(two[i], two[i + 1]); path.closePath(); });
+    const dim = shown * (1 - .62 * at.over) * (1 - .40 * at.calm), veil = light * shown * (1 - .85 * at.over) * (1 - .5 * at.calm), ink = shade(0, dim);
     if (light > .02) { g.shadowColor = tone(6, 7, 8, .85 * veil); g.shadowBlur = 5 * dpr; g.fillStyle = tone(8, 9, 10, .6 * veil); g.fill(path); g.fill(path); g.lineWidth = 1.6; g.lineJoin = 'round'; g.strokeStyle = tone(8, 9, 10, .5 * veil); g.stroke(path); g.shadowBlur = 0; g.shadowColor = 'transparent'; body(.7); g.fillStyle = tone(8, 9, 10, .22 * light); g.fill(); }
-    body(0); g.fillStyle = shade(.12, .96); g.fill(); g.fillStyle = ink; g.fill(path);
+    body(0); g.fillStyle = shade(.12, .96); g.fill(); g.fillStyle = ink; g.fill(path); if (at.over > .02) { g.lineWidth = 1.5; g.strokeStyle = shade(0, shown * at.over); g.beginPath(); g.arc(at.x, at.y, hr, 0, 6.2832); g.stroke(); }
     /* every drop flares once before it is gone */
     for (const d of drops) { const u = d.age / d.life, f = smooth((u - .42) / .22) * smooth((1 - u) / .3); if (f < .04) continue; g.fillStyle = shade(1, f * .9); g.beginPath(); g.arc(d.x, d.y, d.size * .62, 0, 6.2832); g.fill(); }
     x0 = Math.floor((x0 - 4) * dpr); y0 = Math.floor((y0 - 4) * dpr); dirty = [x0, y0, Math.ceil((x1 + 4) * dpr) - x0, Math.ceil((y1 + 4) * dpr) - y0];
   }
 
-  /* what lies under the pointer: links and buttons open the ring, over words the flames grow pale, text fields keep the text cursor, paper turns the comet to ink */
+  /* what lies under the pointer: over links and buttons the icon grows a little and turns to glass, over words it grows pale, text fields keep the text cursor, paper turns the comet to ink */
   function look(e) {
     const field = e?.closest?.('textarea, input:not([type=radio], [type=checkbox])'), link = e?.closest?.('a, button, label, summary, [role=button]'), wasLink = mode === 'link';
     mode = field ? 'text' : link ? 'link' : e?.closest?.('[data-solid], p, h2, h3, dl') ? 'read' : 'free'; if (mode === 'link' && !wasLink) at.press = .5;
     paper = !!e?.closest?.('.pill, .skip') || !!(e?.closest?.('dialog') && e.tagName !== 'DIALOG') && !e.closest('.button');
   }
 
-  const api = { move, off, look, press: () => { at.press = 1; burst(7); }, advance(sec) { for (let i = Math.max(1, Math.round(sec * 60)); i > 0; i--) step(1 / 60); draw(); }, get head() { return [at.x, at.y, at.life]; }, get drops() { return drops.length; }, get mode() { return mode; }, get drawn() { return drawn; } };
+  const api = { move, off, look, press: () => { at.press = 1; burst(7); }, advance(sec) { for (let i = Math.max(1, Math.round(sec * 60)); i > 0; i--) step(1 / 60); draw(); }, get head() { return [at.x, at.y, at.life]; }, get drops() { return drops.length; }, get mode() { return mode; }, get drawn() { return drawn; }, set fire(v) { fire = v; }, clean() { drops.length = 0; draw(); } };
   let drawn = [0, 0, 0];
   if (!capture) {
     const root = document.documentElement, mouse = matchMedia('(hover: hover) and (pointer: fine)').matches; let under = null, scan = 0;

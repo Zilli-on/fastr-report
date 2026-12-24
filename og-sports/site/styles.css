@@ -1,4 +1,4 @@
-/* OG SPORTS v14 — one stylesheet. v14 (Fabi 24.12.2026): the logo is liquid silver, the pointer is the FASTR comet. A fixed canvas (lava.js) carries it, every .mark is a
+/* OG SPORTS v15 — one stylesheet. v14/v15 (Fabi 24.12.2026): the logo is liquid silver, the pointer is the FASTR icon, a head with two tails. A fixed canvas (lava.js) carries it, every .mark is a
    place it flows to, the words are real text. Without WebGL 2 or with reduced motion a rendered still takes its place.
    One family, Archivo. Brand-kit colours only: silver and neutral dark for the stage, lime = FASTR and only there.
 
@@ -181,8 +181,9 @@ html:not(.js) #imprint-dialog .close-button, html:not(.js) .footer-links { displ
   :root { --mark-w: 82vw; }
 }
 @media (max-width: 767px) {
-  :root { --mark-w: 88vw; }
+  :root { --mark-w: 94vw; }
   .part { padding: 88px var(--gutter) 9svh; }
+  .hero { align-content: start; padding: 27svh 0 9svh; } /* nearly edge to edge, the lamp above it fills the upper third */
   .seen .title { font-size: clamp(2.3rem, 11vw, 4rem); }
   .text { margin-top: 20px; }
   .footer { justify-content: center; text-align: center; }

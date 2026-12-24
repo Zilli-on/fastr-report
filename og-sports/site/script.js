@@ -1,4 +1,4 @@
-/* OG SPORTS v14 — progressive enhancement only. Without JS all words, the logo and the legal notice stay visible. */
+/* OG SPORTS v15 — progressive enhancement only. Without JS all words, the logo and the legal notice stay visible. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -22,7 +22,7 @@
   }
   languageButton.addEventListener('click', () => translate(lang === 'de' ? 'en' : 'de'));
 
-  /* v14 — the liquid silver logo (lava.js, own WebGL 2 code) and the FASTR comet as the pointer (comet.js). They load after the
+  /* v15 — the liquid silver logo (lava.js, own WebGL 2 code) and the FASTR icon as the pointer (comet.js). They load after the
      page, so the SVG mark and the words are the first paint. Reduced motion or no WebGL 2: a rendered still of the same logo
      takes its place, the normal mouse pointer stays, and neither file is ever loaded. */
   const mark = document.querySelector('.hero .mark-img');
@@ -31,7 +31,7 @@
     if (document.querySelector('.still')) return;
     for (const el of document.querySelectorAll('.hero .mark, .you .mark')) {
       const img = new Image(); img.alt = ''; img.className = 'still'; img.decoding = 'async';
-      img.onload = () => root.classList.add('stills'); img.src = 'assets/v14/logo.webp'; el.append(img);
+      img.onload = () => root.classList.add('stills'); img.src = 'assets/v15/logo.webp'; el.append(img);
     }
   }
   const webgl2 = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
