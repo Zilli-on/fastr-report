@@ -37,3 +37,48 @@ Aus v13 / v14 mit denselben Werkzeugen: IoU in Ruhe ≥ 0,85 und nicht unter v14
 nach 0,5 bis 3 s, auch am Handy. Bildrate und Tests nicht schlechter als v14 (HD 530 59,7, GTX 970 58,2 fps; 26 Tests; Toleranz 2 fps, Fremdlast
 wird vermerkt). 375 / 820 / 1440 ohne Überlauf, keine JS-Fehler, Kontrast ≥ 4,5 : 1. S1 (kein Violett) und S2 (tiefe Spiegelungen).
 noindex in Header und Meta.
+
+---
+
+## Messwerte (Endstand, 24.12.2026)
+
+Werkzeuge: `scripts/v15/icon.py`, `schnitte.py`, `offen.py`; unverändert `scripts/v14/zeiger.py`, `farbe.py`, `scripts/v13/masse.py`, `seite.py`,
+`scripts/v12/fps.py`. Der Rechner lief dabei unter Fremdlast (CPU bis 100 %).
+
+| # | Ergebnis | Erfüllt |
+|---|---|---|
+| I1 / I2 | IoU 0,993; beim Flackern kleinster Wert 0,926, Mittel 0,942 | ja |
+| I3 | 239 von 239 Bildern mit 0 px | ja |
+| I4 | „ein ausgefüllter, kreisrunder Kopf und zwei Schweife“ (ein Bild mit Ruhe und Bewegung) | ja |
+| I5 / I6 | angesehen. Das alte Zeichen steckte nur in `comet.js`; Knöpfe, FASTR-Teil, Standbild und Browser-Symbol hatten es nie | ja |
+| L1 | 60 Bilder angesehen. Enden rund, keine Wurst. **Aber:** beim schnellen Streifschnitt und im Zickzack bleiben im oberen G-Balken kurz Kerben | **teilweise** |
+| L2 | höchstens 0,4 %. Das Maß trennt nicht: v14 hatte dieselben Werte | ja, ohne Aussage |
+| L3 | Runde 4: in einem Bild „OG“, in zweien „OCS“ und „OE“. Das O hält, das G verliert beim Durchschneiden kurz seine Form | **nein** |
+| L4 | 0 px in allen 60 Bildern (v14: bis 10.254 veränderte Pixel) | ja |
+| L5 | Silber 7, Dichte 7, 3D 7,5 | **nur Dichte** |
+| L6 | beide wählen v15 (93 % und 90 %), Schnitte 8 gegen 2. Ein Juror fand das ruhende Silber von v14 etwas edler (8 gegen 7) | ja |
+| L7 | 94 % der Breite; oberes Drittel hat Logo-Oberkante und Lampenlicht, angesehen | ja |
+| Form | IoU in Ruhe 0,958 (v14 0,916), kleinster Wert in 60 s 0,947, Handy 0,951 / 0,944 | ja |
+| Schnitt offen | 100 %, Desktop und Handy je 5 von 5 | ja |
+| Wieder da | nach altem Maß 0,1 bis 0,8 s, **verfehlt** (Handy 0,4 bis 0,9). Der schmale Schnitt senkt die IoU kaum noch unter 95 %. Direkt gemessen (`offen.py`) ist der Spalt nach 0,9 bis 1,1 s halb zu | **nein, nach altem Maß** |
+| Bildrate | HD 530 59,9 fps, GTX 970 59,7 fps, volle Auflösung. Ein früherer HD-530-Lauf hatte einen einzelnen Hänger von 19,7 s, in 4 Wiederholungen nicht mehr. Ursache nicht belegt | ja |
+| Seite | 320 / 375 / 820 / 1440: 0 px Überlauf, 0 Fehler. Kleinster Kontrast 11,5 : 1. LCP gedrosselt 0,70 / 0,74 s, CLS 0 | ja |
+| S1 / S2 | Chroma 0,9 / 2,6, L* 18 und 98 | ja |
+| K4 bis K7, Laden | wie v14; hängt die Datei, steht das Standbild nach 7,4 s | ja |
+| Tests | 26 von 26, Build grün | ja |
+
+**Live:** 20 von 20 Dateien per SHA gleich, noindex in Header und Meta, 4 von 4 Aufrufen starten die Masse (2,3 bis 3,0 s), 0 Fehler, HD 530 59,9 fps, GTX 970 59,6 fps.
+
+## Blindurteil (je Runde ein frischer Agent)
+
+Die Juroren waren ein anderes Modell als in v14 (dort fable). Die Noten sind darum nicht direkt vergleichbar, der verdeckte Vergleich L6 schon.
+
+| Runde | Silber | Dichte | 3D | Schnitte | Danach geändert |
+|---|---|---|---|---|---|
+| 1 | 7 | 7 | 7,5 | 5 | helleres Licht, unterer Strich wird nicht mehr gequetscht, Schnitt länger offen |
+| 2 | 7 | 7 | 7,5 | 5 | schmalerer Schnitt, weniger Verbiegen, SPORTS glatter, feinere Oberfläche |
+| 3 | 7 | 7 | 7,5 | 5,5 | ältere Schnitte schließen zuerst, Spitzlichter gedämpft |
+| 4 | **7** | **7** | **7,5** | **6** | nur noch: Zeiger über Links durchsichtiger |
+
+Woran es liegt: Die Spiegelung besteht aus parallelen Streifen, weil jeder Strich gleich breit ist. An der inneren G-Spitze ist die Kante körnig. SPORTS wirkt
+wie ein anderes Material. Alle Urteile beruhen auf Einzelbildern, keiner hat die Bewegung gesehen.

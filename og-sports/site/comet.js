@@ -116,7 +116,7 @@ export function comet({ capture = false } = {}) {
     const path = new Path2D(), hr = R * open * shown; path.arc(at.x, at.y, hr, 0, 6.2832); box(at.x, at.y, hr + 4);
     const put = (x, y, first) => { onto(x, y, o2); const px = at.x + (o2[0] - at.x) * open * shown, py = at.y + (o2[1] - at.y) * open * shown; box(px, py, 4); first ? path.moveTo(px, py) : path.lineTo(px, py); };
     TAILS.forEach((T, q) => { const one = [], two = []; for (let i = 0; i < T.length; i += 4) { flame(q, i); one.push(station[0], station[1]); two.push(station[2], station[3]); } for (let i = 0; i < one.length; i += 2) put(one[i], one[i + 1], !i); for (let i = two.length - 2; i >= 0; i -= 2) put(two[i], two[i + 1]); path.closePath(); });
-    const dim = shown * (1 - .62 * at.over) * (1 - .40 * at.calm), veil = light * shown * (1 - .85 * at.over) * (1 - .5 * at.calm), ink = shade(0, dim);
+    const dim = shown * (1 - .76 * at.over) * (1 - .40 * at.calm), veil = light * shown * (1 - .85 * at.over) * (1 - .5 * at.calm), ink = shade(0, dim);
     if (light > .02) { g.shadowColor = tone(6, 7, 8, .85 * veil); g.shadowBlur = 5 * dpr; g.fillStyle = tone(8, 9, 10, .6 * veil); g.fill(path); g.fill(path); g.lineWidth = 1.6; g.lineJoin = 'round'; g.strokeStyle = tone(8, 9, 10, .5 * veil); g.stroke(path); g.shadowBlur = 0; g.shadowColor = 'transparent'; body(.7); g.fillStyle = tone(8, 9, 10, .22 * light); g.fill(); }
     body(0); g.fillStyle = shade(.12, .96); g.fill(); g.fillStyle = ink; g.fill(path); if (at.over > .02) { g.lineWidth = 1.5; g.strokeStyle = shade(0, shown * at.over); g.beginPath(); g.arc(at.x, at.y, hr, 0, 6.2832); g.stroke(); }
     /* every drop flares once before it is gone */
