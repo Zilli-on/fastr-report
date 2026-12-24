@@ -150,7 +150,7 @@ dialog[open] { animation: layer .32s var(--ease); }
   .more { width: 100%; justify-content: space-between; max-width: 400px; }
   .title { font-size: clamp(1.4rem, 7.1vw, 4rem); }
 }
-@media (max-height: 480px) { :root { --mark-w: min(74vw, 158vh); } .layer .notes-inner { padding-bottom: 32px; } }
+@media (max-height: 480px) { :root { --mark-w: min(74vw, 138vh); } .claim { --claim-gap: 10px; } .layer .notes-inner { padding-bottom: 32px; } }
 
 /* 10 ─ Without JavaScript the page is a plain document: every text and the legal notice are shown one after the other. Print */
 .noscript-note { padding: 16px var(--gutter); font-size: 13px; color: var(--muted); }

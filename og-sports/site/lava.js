@@ -150,7 +150,7 @@ void main(){
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, k) => a + (b - a) * k;
 const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const LW = 1156, LH = 313, PAD = 60, TW = LW + 2 * PAD, TH = LH + 2 * PAD, DT = 1 / 60;   // mark units = units of the official SVG
-const PITCH = .11, THICK = .052, AIM = .5;                          // it stands a little inclined, always the same; half its thickness in widths of the mark; where between middle and crown a finger meets it
+const PITCH = .11, THICK = .052, AIM = .08;                          // it stands a little inclined, always the same; half its thickness in widths of the mark; where between middle and crown a finger meets it
 
 export function start({ canvas, logo, mark, onFirst = () => {}, onLost = () => {}, onGuide = () => {}, onBack = () => {}, resting = () => false, capture = false }) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
@@ -251,7 +251,7 @@ export function start({ canvas, logo, mark, onFirst = () => {}, onLost = () => {
     for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k++) {      // how full the mark is around here: 1 = a slender tip
       let m = 0; for (let v = -28; v <= 28; v += 7) for (let u = -28; u <= 28; u += 7) if (u * u + v * v <= 800) m = Math.max(m, depth(X0 + i * GS + u, Y0 + j * GS + v)); slender[k] = 1 - smooth((m / 28.9 - .30) / .17); }
     soften(slender); soften(slender); for (let k = 0; k < slender.length; k++) opening[k * 4 + 2] = slender[k];
-    for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k++) solid[k] = depth(X0 + i * GS, Y0 + j * GS) > 0 ? 1 : 0;
+    for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k++) inner[k] = depth(X0 + i * GS, Y0 + j * GS);
     sheetT = tex(NX, NY); openT = tex(GX, GY); shape();
   }
   const upload = (t, w, h, data) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, data); };
@@ -262,13 +262,13 @@ export function start({ canvas, logo, mark, onFirst = () => {}, onLost = () => {
     f.set(swap); for (let j = 1; j < GY - 1; j++) for (let i = 0, k = j * GX; i < GX; i++, k++) f[k] = (swap[k - GX] + swap[k] + swap[k + GX]) / 3;
   }
   /* silver holds together: a crumb that has lost its letter between several slits melts away at once */
-  const solid = new Uint8Array(GX * GY), seen = new Uint8Array(GX * GY), stack = new Int32Array(GX * GY);
+  const inner = new Float32Array(GX * GY), seen = new Uint8Array(GX * GY), stack = new Int32Array(GX * GY);
   function crumbs() {
-    for (let k = 0; k < seen.length; k++) seen[k] = solid[k] && gap[k] > 0 ? 1 : 0;
+    for (let k = 0; k < seen.length; k++) seen[k] = inner[k] > 0 && gap[k] > 0 && inner[k] + gap[k] > 15 ? 1 : 0;      // thinner bridges do not hold, see RESOLVE_F
     for (let k0 = 0; k0 < seen.length; k0++) { if (seen[k0] !== 1) continue;
       let n = 0, end = 1; stack[0] = k0; seen[k0] = 2;
       while (n < end) { const k = stack[n++]; for (const q of [k - 1, k + 1, k - GX, k + GX]) if (seen[q] === 1) { seen[q] = 2; stack[end++] = q; } }
-      if (end < 130) for (let i = 0; i < end; i++) { const k = stack[i]; for (const q of [k, k - 1, k + 1, k - GX, k + GX]) gap[q] = Math.min(gap[q], -8); } }
+      if (end >= 130) for (let i = 0; i < end; i++) seen[stack[i]] = 3; else for (let i = 0; i < end; i++) { const k = stack[i]; for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const q = k + u + v * GX; if (q >= 0 && q < gap.length && seen[q] !== 1 && seen[q] !== 3 && (u * u + v * v < 11)) gap[q] = Math.min(gap[q], -8); } } }
   }
   /* the slit: capsules along the way of the hand, each with its own age. Kept as the distance to the lips, so every lip gets the same full round shoulder as the mark itself */
   function shape() {
@@ -287,8 +287,8 @@ export function start({ canvas, logo, mark, onFirst = () => {}, onLost = () => {
   }
   function stir(px, py, f, r) { for (let j = 0, k = 0; j < NY; j++) for (let i = 0; i < NX; i++, k++) { const d2 = (X0 + i * NS - px) ** 2 + (Y0 + j * NS - py) ** 2; if (d2 > r * r * 9) continue; const e = Math.exp(-d2 / (r * r)); rate[k] -= e * f; heat[k] = Math.min(1, heat[k] + e * Math.abs(f) * .05); } }
 
-  const slit = () => Math.max(10, Math.min(14, 4.2 / U));               // half the width of the opening in units of the mark: slim on every screen, never thinner than a finger can see
-  const shut = way => 1 - smooth((way - 60) / 210);
+  const slit = () => Math.max(10, Math.min(13, 3.9 / U));               // half the width of the opening in units of the mark: slim on every screen, never thinner than a finger can see
+  const shut = way => 1 - smooth((way - 90) / 130);
   const open = age => age < HOLD ? 1 : 1 - smooth((age - HOLD) / SHUT);
   function step() {
     time += DT; const mx = (ptr.x - box[0]) / U, my = (ptr.y - box[1]) / U, lx = (ptr.lx - box[0]) / U, ly = (ptr.ly - box[1]) / U, dl = Math.hypot(mx - lx, my - ly);
@@ -299,7 +299,7 @@ export function start({ canvas, logo, mark, onFirst = () => {}, onLost = () => {
     if (ptr.on && press > .08) {
       if (!pen) { cuts.push(pen = { x1: mx, y1: my, x2: mx, y2: my, a1: 0, a2: 0, w1: R, w2: R, k1: 1, k2: 1, r1: 0, r2: 0 }); stir(mx, my, ptr.touch ? 7 : 3, 26); }
       else if (Math.hypot(mx - pen.x1, my - pen.y1) < 10) { pen.x2 = mx; pen.y2 = my; pen.a1 = Math.min(pen.a1, dl > .4 ? 9 : 0); pen.w2 = R; if (dl <= .4) pen.w1 = Math.max(pen.w1, R); }
-      else { const o = pen; cuts.push(pen = { x1: o.x2, y1: o.y2, x2: mx, y2: my, a1: 0, a2: 0, w1: o.w2, w2: R, k1: 1, k2: 1, r1: 0, r2: 0 }); }
+      else for (let o = pen, x = o.x2, y = o.y2, n = Math.ceil(Math.hypot(mx - x, my - y) / 24) || 1, i = 1; i <= n; i++) { o = pen; cuts.push(pen = { x1: o.x2, y1: o.y2, x2: mix(x, mx, i / n), y2: mix(y, my, i / n), a1: 0, a2: 0, w1: o.w2, w2: R, k1: 1, k2: 1, r1: 0, r2: 0 }); }
       pen.a2 = 0; if (dl > .4) stir(mx, my, Math.min(dl, 60) * .11, 20);
     } else pen = null;
     /* only the last stretch through the metal stands open, however long and fast the way is: the letters stay letters, and their weight stays where it is */

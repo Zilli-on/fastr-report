@@ -4,14 +4,15 @@ import base64, json, math, os, sys, tempfile, time
 import cv2, numpy as np
 from playwright.sync_api import sync_playwright
 url = sys.argv[1]; F = {"375x667": (375, 667, 2, 1), "390x760": (390, 760, 2, 1), "390x844": (390, 844, 2, 1), "430x932": (430, 932, 2, 1), "820x1180": (820, 1180, 1, 1), "844x390": (844, 390, 2, 1), "1440x900": (1440, 900, 1, 0), "1920x1080": (1920, 1080, 1, 0)}
-SAMPLER = """() => { const L = __lava, B = L.box, S = window.S = { on: false, f: [], t: [], scroll: 0, page: 0, menu: 0 };
+SAMPLER = """() => { const L = { get box() { return __lava.box; }, probe: (...a) => __lava.probe(...a) }, S = window.S = { on: false, f: [], t: [], scroll: 0, page: 0, menu: 0 };
   S.crop = () => { const k = document.getElementById('lava-canvas').width / innerWidth, b = L.box; return [Math.max(0, Math.floor((b[0] - b[2] * .04) * k)), Math.max(0, Math.floor((b[1] - b[3] * .1) * k)), Math.min(Math.round(innerWidth * k), Math.ceil(b[2] * 1.08 * k)), Math.ceil(b[3] * 1.2 * k), k]; };
   S.shot = (kind = 2) => { const c = S.crop(), n = Math.min(c[2], Math.round(innerWidth * c[4]) - c[0]), { b } = L.probe(kind, [c[0], c[1], n, c[3]]), o = new Uint8Array(n * c[3]); for (let y = 0; y < c[3]; y++) for (let x = 0, i = (c[3] - 1 - y) * n * 4 + 1; x < n; x++, i += 4) o[y * n + x] = b[i]; return { o, n, h: c[3], c }; };
+  S.thin = s => { const q = S.k = innerWidth < 1000 && s.c[4] > 1 ? 2 : 1; if (q === 1) return s.o; const n = s.n >> 1, h = s.h >> 1, o = new Uint8Array(n * h); for (let y = 0; y < h; y++) for (let x = 0; x < n; x++) o[y * n + x] = s.o[(y * 2 * s.n + x * 2)]; return o; };      // every second pixel is enough for the frames on the way
   S.b64 = o => { let s = ''; for (let i = 0; i < o.length; i += 32768) s += String.fromCharCode.apply(0, o.subarray(i, i + 32768)); return btoa(s); };
   document.getElementById('lava-canvas').addEventListener('webglcontextlost', () => { S.lost = (S.lost || 0) + 1; });
-  const tick = () => { requestAnimationFrame(tick); const v = visualViewport; S.scroll = Math.max(S.scroll, Math.abs(scrollX), Math.abs(scrollY), Math.abs(document.body.scrollTop), Math.abs(document.documentElement.scrollTop)); if (v.scale === 1) S.page = Math.max(S.page, Math.abs(v.offsetTop), Math.abs(v.offsetLeft)); if (S.on && S.f.length < 420) { S.f.push(S.shot(S.kind || 2).o); S.t.push(performance.now()); } }; requestAnimationFrame(tick);
+  const tick = () => { requestAnimationFrame(tick); const v = visualViewport; S.scroll = Math.max(S.scroll, Math.abs(scrollX), Math.abs(scrollY), Math.abs(document.body.scrollTop), Math.abs(document.documentElement.scrollTop)); if (v.scale === 1) S.page = Math.max(S.page, Math.abs(v.offsetTop), Math.abs(v.offsetLeft)); if (S.on && S.f.length < 420) { S.f.push(S.thin(S.shot())); S.t.push(performance.now()); } }; requestAnimationFrame(tick);
   addEventListener('contextmenu', e => { if (!e.defaultPrevented) S.menu++; });
-  S.take = () => { S.on = false; const r = { f: S.f.map(S.b64), t: S.t, n: S.shot().n }; S.f = []; S.t = []; return r; }; }"""
+  S.take = () => { S.on = false; const r = { f: S.f.map(S.b64), t: S.t, n: S.shot().n >> (S.k - 1) }; S.f = []; S.t = []; return r; }; }"""
 def frames(r): return [np.frombuffer(base64.b64decode(f), np.uint8).reshape(-1, r["n"]) for f in r["f"]]
 def run(p, name):
     w, h, d, touch = F[name]; out = {}
@@ -45,12 +46,13 @@ def run(p, name):
         for dy in (400, -400): pg.mouse.move(w / 2, h / 2); pg.mouse.wheel(60, dy); pg.wait_for_timeout(120)
         for key in ("PageDown", "End", "Space", "ArrowDown", "Home"): pg.keyboard.press(key); pg.wait_for_timeout(60)
     pg.wait_for_timeout(300); out["A1_scroll_px"] = pg.evaluate("[S.scroll, S.page]"); pg.wait_for_timeout(1600)
-    # C: strokes with the outline of every frame
+    # C: strokes with the outline of every frame, from here on at every second pixel on phones
+    full, kf, cf = ref, k, (cxx, cyy); q2 = 2 if touch and d > 1 else 1; ref = ref[:ref.shape[0] // q2 * q2:q2, :ref.shape[1] // q2 * q2:q2]; k /= q2; cxx /= q2; cyy /= q2
     worst = None
     circle = lambda q, k=0: at(290 + 210 * math.cos(q * 25) + 500 * k, 112 + 85 * math.sin(q * 25))
     tests = {"schnell": (line(at(-60, 40), at(1200, 190)), .12, 1), "langsam": (line(at(120, -60), at(160, 300)), 1.4, 1), "senkrecht_o": (line(at(300, -60), at(300, 290)), .35, 1), "senkrecht_g": (line(at(860, -60), at(860, 290)), .35, 1), "halten": (lambda q, k=0: at(300, 34), 5, 1), "kreisen": (circle, 3, 1), "rand": (line(at(700, 110), (w + 30 if not touch else w - 1, h * .52)), .3, 1)}
     if touch: tests["zwei_finger"] = (lambda q, k=0: at(250 + 600 * k + 60 * q, 34 + 150 * q), .8, 2)
-    c1, c2, c4, c3, holes = {}, {}, 0, {}, {}
+    c1, c2, c4, c3 = {}, {}, 0, {}
     for n, (f, dur, fing) in tests.items():
         pg.evaluate("S.on = true"); stroke(f, dur, fing); end = pg.evaluate("performance.now()"); pg.wait_for_timeout(1900); r = pg.evaluate("S.take()"); M = [m > 127 for m in frames(r)]; leer = sum(not m.any() for m in M); M = [m for m in M if m.any()]
         if leer: out["leere_bilder"] = out.get("leere_bilder", 0) + leer; print(n, "leere Bilder:", leer, "Kontext verloren:", pg.evaluate("S.lost"), flush=True)
@@ -60,16 +62,15 @@ def run(p, name):
             if n == o: R = cut_at(ref, other); c2[n] = round(max(max(np.abs(ed(cut_at(m, other)) - ed(R)).max(), np.linalg.norm(cen(cut_at(m, other)) - cen(R))) for m in M) / k, 2)
         c2["SPORTS"] = max(c2.get("SPORTS", 0), round(max(float(np.abs(ed(cut_at(m, "S")) - ed(cut_at(ref, "S"))).max()) for m in M) / k, 2)); A = cut_at(ref, "OG").sum()
         for m in M:
-            st = cv2.connectedComponentsWithStats(cut_at(m, "OG").astype(np.uint8), connectivity=8)[2][1:, 4]; z = int(((st < .015 * A) & (st > 6 * k * k)).sum())
+            st = cv2.connectedComponentsWithStats(cut_at(m, "OG").astype(np.uint8), connectivity=8)[2][1:, 4]; z = int(((st < .015 * A) & (st > 6 * kf * kf / q2 / q2)).sum())
             if z > c4: c4 = z; worst = (n, m)
         back = [t - end for t, m in zip(r["t"][-len(M):], M) if t > end and iou(m, ref) < .99]; c3[n] = round((max(back) if back else 0) / 1000, 2)
-        if n == "senkrecht_o":
-            col = [cut_at(m, "O")[round((y0 + 34 * U) * k - cyy)] for m in M]; R = cut_at(ref, "O")[round((y0 + 34 * U) * k - cyy)]; holes = round(max(int((R & ~c).sum()) for c in col) / k / U, 1)
+    stroke(line(at(300, -40), at(300, 78)), .30, 1, False); c = pg.evaluate("() => { const s = S.shot(); return { f: [S.b64(s.o)], n: s.n }; }"); send("up", 0); y = round((y0 + 34 * U) * kf - cf[1]); X = round((x0 + 577 * U) * kf - cf[0]); holes = round(int((full[y, :X] & ~(frames(c)[0][y, :X] > 127)).sum()) / kf / U, 1); pg.wait_for_timeout(1500)      # C10: the hand has just come through the upper stroke
     out.update(C1_schwerpunkt_prozent=c1, C2_unberuehrt_px=c2, C3_zurueck_s=c3, C4_inseln=c4, C10_spalt_einheiten=holes)
     if worst: out["C4_wo"] = worst[0]; cv2.imwrite(os.path.join(tempfile.gettempdir(), f"og-insel-{name}.png"), worst[1].astype(np.uint8) * 255)
     t0 = time.time(); send("down", [(w / 2, h / 2)])
     while time.time() - t0 < 30: q = time.time() - t0; send("move", [(w * (.5 + .48 * math.sin(q * 7.3)), h * .5 + bh * .8 * math.sin(q * 11.9 + math.sin(q)))])
-    send("up", 0); pg.wait_for_timeout(1500); r = pg.evaluate("() => { const s = S.shot(); return { f: [S.b64(s.o)], n: s.n }; }"); out["C3_nach_30s_wild_iou"] = round(iou(frames(r)[0] > 127, ref), 4); out["A1_scroll_px_nach_30s"] = pg.evaluate("[S.scroll, S.page]")
+    send("up", 0); pg.wait_for_timeout(1500); r = pg.evaluate("() => { const s = S.shot(); return { f: [S.b64(s.o)], n: s.n }; }"); cv2.imwrite(os.path.join(tempfile.gettempdir(), f"og-wild-{name}.png"), np.vstack([frames(r)[0], full.astype(np.uint8) * 255])); out["kontext_verloren"] = pg.evaluate("S.lost || 0"); out["C3_nach_30s_wild_iou"] = round(iou(frames(r)[0] > 127, full), 4); out["A1_scroll_px_nach_30s"] = pg.evaluate("[S.scroll, S.page]")
     # C5: frames from the touch to the first visible change under the finger (picture, not outline); C6, C7: outline
     if touch:
         pg.evaluate("""() => { S.lat = []; let n = 0, from = -1, was = null; const px = () => { const [X, Y] = S.at, k = S.crop()[4], r = Math.round(9 * k), { b } = __lava.probe(0, [Math.round(X * k) - r, Math.round(Y * k) - r, 2 * r, 2 * r]), o = []; for (let i = 1; i < b.length; i += 12) o.push(b[i]); return o; };
