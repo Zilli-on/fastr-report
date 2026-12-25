@@ -29,7 +29,7 @@ Baut auf v15 auf (`V15_SCHNITT.md`). Kriterien und Messwerte: `V16_ABNAHME.md`.
 - Touch: Der Spalt öffnet sich mit dem Aufsetzen und bleibt, solange der Finger liegt. Maus: solange sie sich bewegt.
 - Es zählt genau ein Finger, erkannt an seiner Nummer. Kommt ein zweiter dazu, lässt die Hand los (Zoom).
 - `comet.js`: unter dem Finger etwas größer (15 statt 12,5 px), ab dem ersten Augenblick da. Die Schweife ragen unter der Fingerkuppe hervor.
-- Offene Ebene: Die Masse ruht, sobald der letzte Schnitt zu ist.
+- Offene Ebene: Die Masse ruht, sobald der letzte Schnitt zu ist. Vor dem Schließen zeichnet `wake()` einmal frisch.
 
 ## Werkzeuge (`scripts/v16/`)
 
@@ -37,4 +37,22 @@ Server und venv wie in `NEXT-v14.md`.
 - `finger.py <url> [format ...]`: echte Berührungen auf der laufenden Seite, Kontur je Bild über `?probe`.
 - `ebenen.py <url> <ordner> [webkit]`: Ebenen, Texte gegen v15 (`tests/texts-v15.json`), Kontrast, Fallbacks.
 - `bilder.py <url?capture> <ordner> [w h dpr]`: Ruhebild und zehn Schnitte.
+- `kruemel.py <url?capture> [w h dpr]`: lose Reste und Spaltbreite, wiederholbar Bild für Bild.
+- `vergleich_fps.py <url alt> <url neu>`: zwei Fassungen abwechselnd auf beiden Grafikkarten, mit CPU-Last.
 - `scripts/v14/stills.py` schreibt jetzt nach `assets/v16`.
+
+## Look (Etappe 2)
+
+- **SPORTS** ist jetzt derselbe gegossene Körper wie OG, nur auf seine schmalen Striche verkleinert (`SMALL`, `TINY`). Auf kleinen Bildschirmen ist er etwas matter poliert, sonst
+  zerfällt er in Linien.
+- **Kante:** Der wahre Rand wird aus der Deckung der offiziellen SVG gelesen (halbe Pixel zählen). Ein Randpixel mittelt drei Blicke ins Studio. Beides nimmt den Rändern die Punktlinien.
+- **Raum:** dunklere Wände im Spiegelbild, dadurch dunkler Rand und klare Lichtlinien. Weicher Schatten.
+- **Hochformat:** Lampe oben, Lichtfleck auf dem Boden unten. Eine Spiegelung des Logos im Boden wurde probiert und verworfen, sie las sich wie ein Wasserzeichen.
+  Ebenso verworfen: Fensterstreben im Hauptlicht, sie sahen wie Kratzer aus.
+
+## Fallen
+
+- `shadow` statt `cast`: `cast` ist in GLSL ES 3.0 reserviert, die Seite startet dann ohne sichtbaren Fehler nur mit dem Standbild.
+- Der Rechner ist unter Last langsam: Bei wenigen Bildern je Sekunde wird aus einem schnellen Wischen ein langes Stück. Deshalb zerlegt `step` den Weg in Stücke von 24 Einheiten und
+  begrenzt die offene Länge nach Weg, nicht nach Zeit.
+- `finger.py` hatte zweimal leere oder falsche Konturen, Ursache war ein verlorener Grafikkontext unter Volllast (trifft v15 genauso). Seitdem startet die Seite danach neu (`webglcontextrestored`), geprüft mit `WEBGL_lose_context`.

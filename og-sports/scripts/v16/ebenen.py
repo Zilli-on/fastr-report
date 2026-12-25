@@ -17,7 +17,7 @@ def contrast(pg, sel, d):
         bg = a[np.argmax(lum(a))]; al = o["c"][3] if len(o["c"]) > 3 else 1; w[o["t"]] = round(float((lum(np.array(o["c"][:3]) * al + bg * (1 - al)) + .05) / (lum(bg) + .05)), 1)
     return w
 with sync_playwright() as p:
-    out = {}; b = p.webkit.launch() if wk else p.chromium.launch(channel="chrome", headless=True, args=GPU)
+    out = {}; b = p.webkit.launch(executable_path=os.environ.get("WEBKIT")) if wk else p.chromium.launch(channel="chrome", headless=True, args=GPU)
     for w, h, d in ((320, 568, 2), (375, 667, 2), (390, 760, 2), (844, 390, 2), (820, 1180, 1), (1440, 900, 1)):
         touch = w < 1000; cx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=d, has_touch=touch, is_mobile=touch); pg = cx.new_page(); err = []; pg.on("pageerror", lambda e: err.append(str(e)[:300])); pg.on("console", lambda m: m.type == "error" and err.append(m.text[:200])); pg.goto(url)
         try: pg.wait_for_function("document.documentElement.matches('.lava-on, .stills')", timeout=40000)

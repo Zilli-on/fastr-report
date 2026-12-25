@@ -9,7 +9,8 @@ SAMPLER = """() => { const L = { get box() { return __lava.box; }, probe: (...a)
   S.shot = (kind = 2) => { const c = S.crop(), n = Math.min(c[2], Math.round(innerWidth * c[4]) - c[0]), { b } = L.probe(kind, [c[0], c[1], n, c[3]]), o = new Uint8Array(n * c[3]); for (let y = 0; y < c[3]; y++) for (let x = 0, i = (c[3] - 1 - y) * n * 4 + 1; x < n; x++, i += 4) o[y * n + x] = b[i]; return { o, n, h: c[3], c }; };
   S.thin = s => { const q = S.k = innerWidth < 1000 && s.c[4] > 1 ? 2 : 1; if (q === 1) return s.o; const n = s.n >> 1, h = s.h >> 1, o = new Uint8Array(n * h); for (let y = 0; y < h; y++) for (let x = 0; x < n; x++) o[y * n + x] = s.o[(y * 2 * s.n + x * 2)]; return o; };      // every second pixel is enough for the frames on the way
   S.b64 = o => { let s = ''; for (let i = 0; i < o.length; i += 32768) s += String.fromCharCode.apply(0, o.subarray(i, i + 32768)); return btoa(s); };
-  document.getElementById('lava-canvas').addEventListener('webglcontextlost', () => { S.lost = (S.lost || 0) + 1; });
+  document.getElementById('lava-canvas').addEventListener('webglcontextlost', e => { S.lost = (S.lost || 0) + 1; S.why = e.statusMessage; S.t0 = performance.now(); });
+  document.getElementById('lava-canvas').addEventListener('webglcontextrestored', () => { S.back = Math.round(performance.now() - S.t0); });
   const tick = () => { requestAnimationFrame(tick); const v = visualViewport; S.scroll = Math.max(S.scroll, Math.abs(scrollX), Math.abs(scrollY), Math.abs(document.body.scrollTop), Math.abs(document.documentElement.scrollTop)); if (v.scale === 1) S.page = Math.max(S.page, Math.abs(v.offsetTop), Math.abs(v.offsetLeft)); if (S.on && S.f.length < 420) { S.f.push(S.thin(S.shot())); S.t.push(performance.now()); } }; requestAnimationFrame(tick);
   addEventListener('contextmenu', e => { if (!e.defaultPrevented) S.menu++; });
   S.take = () => { S.on = false; const r = { f: S.f.map(S.b64), t: S.t, n: S.shot().n >> (S.k - 1) }; S.f = []; S.t = []; return r; }; }"""
@@ -55,7 +56,9 @@ def run(p, name):
     c1, c2, c4, c3 = {}, {}, 0, {}
     for n, (f, dur, fing) in tests.items():
         pg.evaluate("S.on = true"); stroke(f, dur, fing); end = pg.evaluate("performance.now()"); pg.wait_for_timeout(1900); r = pg.evaluate("S.take()"); M = [m > 127 for m in frames(r)]; leer = sum(not m.any() for m in M); M = [m for m in M if m.any()]
-        if leer: out["leere_bilder"] = out.get("leere_bilder", 0) + leer; print(n, "leere Bilder:", leer, "Kontext verloren:", pg.evaluate("S.lost"), flush=True)
+        if leer:
+            out["leere_bilder"] = out.get("leere_bilder", 0) + leer; pg.wait_for_timeout(8000); print(name, n, "leere Bilder:", leer, "Kontext verloren:", pg.evaluate("[S.lost, S.why, 'zurueck nach ms', S.back, document.documentElement.className, S.shot().o.some(v => v > 127)]"), flush=True)
+        if not M: continue
         if pg.evaluate("visualViewport.scale") != 1: c1[n] = "gezoomt"; continue
         c1[n] = round(max(float(np.linalg.norm(cen(m) - cen(ref))) for m in M) / k / bw * 100, 2)
         for o, other in (("senkrecht_o", "G"), ("halten", "G"), ("kreisen", "G"), ("senkrecht_g", "O")):

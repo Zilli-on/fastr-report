@@ -66,7 +66,7 @@
   addEventListener('scroll', () => { if (root.scrollTop || root.scrollLeft) root.scrollTo(0, 0); });      // a keyboard or a focus must not push it away either
 
   /* Layers over the page: three short texts, contact (local draft), legal notice. One is open at a time; closing leads back to the logo. */
-  const openers = new WeakMap();
+  const openers = new WeakMap(), wake = () => window.__lava?.wake();
   document.addEventListener('click', event => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
@@ -78,9 +78,9 @@
       dialog.showModal(); dialog.scrollTop = 0;
       return;
     }
-    if (target.closest('[data-close]') || target.matches('dialog, .layer .notes-inner')) target.closest('dialog').close();
+    if (target.closest('[data-close]') || target.matches('dialog, .layer .notes-inner')) { wake(); target.closest('dialog').close(); }
   });
-  for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('close', () => openers.get(dialog)?.focus());
+  for (const dialog of document.querySelectorAll('dialog')) { dialog.addEventListener('cancel', wake); dialog.addEventListener('close', () => openers.get(dialog)?.focus()); }
 
   /* Contact: a local draft only. Nothing is sent or stored. */
   const form = document.getElementById('contact-form');
