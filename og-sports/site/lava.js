@@ -1,16 +1,15 @@
-/* OG SPORTS v16 — the liquid logo in silver (own WebGL 2 code, no library, docs/V16_ANKER.md).
-   One heavy body of liquid silver whose resting shape is the official mark, read from the official SVG and never redrawn. It is
-   anchored: nothing drags, tilts or moves it. A hand opens a slim slit where it is, with full round lips, and sends a wave through the
-   skin; behind the hand the lips meet and the seam fills up. The small letters stand still. The body has a front and a back, traced per pixel. */
+/* OG SPORTS v17 — the liquid logo in silver (own WebGL 2 code, no library, docs/V17_LAVA.md).
+   One heavy body of liquid silver whose resting shape is the official mark, read from the official SVG and never redrawn. A hand melts it:
+   it is parted and dragged, pulls threads that tear, draws together into drops that hang and drift like in a lava lamp, and slowly flows back
+   into exactly the mark. The body has a front and a back, traced per pixel, and the studio around it is the one of v16. */
 
 const V = `#version 300 es
 in vec2 a; out vec2 u; void main(){ u = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }`;
 
-/* mark + slit + wave → body. R: e, linear across the edge (0 = edge, 1 = as thick as the O's stroke), G heat, B 1 = OG, 0 = the small letters, A 1 */
+/* mark + wave + molten metal → body. R: e, linear across the edge (0 = edge, 1 = as thick as the O's stroke), G how molten, B 1 = OG and all molten metal, 0 = the small letters, A 1 */
 const RESOLVE_F = `#version 300 es
-precision highp float; in vec2 u; uniform sampler2D L, B, C; uniform vec2 res; uniform vec4 box, gridB, gridC; uniform float t; out vec4 o;
-const vec2 SZ = vec2(1276., 433.);
-float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+precision highp float; in vec2 u; uniform sampler2D L, B, C, D; uniform vec2 res; uniform vec4 box, gridB, gridC, gridD; uniform float t; out vec4 o;
+const vec2 SZ = vec2(1276., 433.); const float TINY = .27;
 vec4 soft(sampler2D X, vec2 p){                                          /* B-spline: silver would show the kinks of a plain lookup */
   vec2 sz = vec2(textureSize(X, 0)), x = p * sz - .5, f = fract(x); x = floor(x);
   vec2 f2 = f * f, f3 = f2 * f, w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = (4. - 6. * f2 + 3. * f3) / 6., w3 = f3 / 6., a = w0 + w1, b = 1. - a;
@@ -18,16 +17,16 @@ vec4 soft(sampler2D X, vec2 p){                                          /* B-sp
   return (texture(X, A) * a.x + texture(X, vec2(C.x, A.y)) * b.x) * a.y + (texture(X, vec2(A.x, C.y)) * a.x + texture(X, C) * b.x) * b.y; }
 void main(){
   vec2 p = (vec2(u.x, 1. - u.y) * res - box.xy) / (box.z / 1156.);      /* here, in units of the mark */
-  if (p.x < -120. || p.x > 1276. || p.y < -120. || p.y > 340.) { o = vec4(-1., 0., 1., 1.); return; }
-  if (p.y > 236.) { o = vec4(soft(L, (p + 60.) / SZ).r, 0., 0., 1.); return; }      /* SPORTS: the mark itself, still and crisp, a full round body like OG (readMark) */
-  vec4 b = soft(B, (p - gridB.xy) / gridB.zw), c = soft(C, (p - gridC.xy) / gridC.zw);
-  float el = p.y > 234. ? -.055 * (p.y - 226.) : soft(L, (p + 60.) / SZ).r, in1 = smoothstep(.0, .55, el);
-  vec2 a = p / vec2(150., 120.);                                      /* slow lumps travel through the thick strokes; the outline itself stands still */
-  float sw = sin(a.x + 1.4 * sin(a.y * 1.1 + t * .43) + t * .52) + .7 * sin(a.x * 1.9 - a.y * 1.3 - t * .61 + sin(a.y * 2.1 + t * .3));
-  el += in1 * (.05 * sw + .05 + .16 * b.x + .16 * c.g);
-  float d = c.r, tip = smoothstep(.0, .22, c.b), lip = max(d > 0. ? .0592 * d * (1. - d / 110.) : d * .0592, mix(-1., .22, tip));      /* the slit, with the same shoulder as the edge of the mark. Slender tips only get a groove: nothing is ever cut off and left alone */
-  el = mix(smin(el, lip, mix(.34, .12, tip)) - .34 * smoothstep(.95, .40, max(el, 0.) + max(lip, 0.)) * step(0., el) * (1. - tip), el, smoothstep(34., 44., d));      /* corners come out round, and no thin strip or crumb is left between a slit and the edge */
-  o = vec4(clamp(el, -1., 1.7), b.z, 1., 1.);
+  float m = clamp(soft(D, (p - gridD.xy) / gridD.zw).r, 0., 1.), ef = m > .001 ? soft(C, (p - gridC.xy) / gridC.zw).r : -.6;
+  bool far = p.x < -58. || p.x > 1214. || p.y < -58. || p.y > 371.; float el = far ? -1. : p.y > 236. ? soft(L, (p + 60.) / SZ).r : p.y > 234. ? -.055 * (p.y - 226.) : soft(L, (p + 60.) / SZ).r, og = p.y > 236. && !far ? 0. : 1.;
+  if (m > .001) {                                                      /* from cast to molten: heights are mixed, not letters. The small ones have a scale of their own, so they are brought to the common one and back */
+    float k = mix(mix(TINY, 1., smoothstep(0., .45, m)), 1., og), b = og > .5 ? el : el > 0. ? -log(1. - TINY * TINY * (1. - exp(-1.9 * el))) / 1.9 : el * .3, e = mix(b, ef, m);
+    el = e > 0. ? -log(max(1. - (1. - exp(-1.9 * e)) / (k * k), .04)) / 1.9 : e * mix(3.33, 1., (k - TINY) / (1. - TINY)); og = (k - TINY) / (1. - TINY); }
+  if (og > 0.) {
+    float in1 = smoothstep(.0, .55, el) * og; vec2 a = p / vec2(150., 120.);      /* slow lumps travel through the thick strokes; the outline itself stands still */
+    float sw = sin(a.x + 1.4 * sin(a.y * 1.1 + t * .43) + t * .52) + .7 * sin(a.x * 1.9 - a.y * 1.3 - t * .61 + sin(a.y * 2.1 + t * .3));
+    el += in1 * (.05 * sw + .05 + .16 * (1. - m) * (far ? 0. : soft(B, (p - gridB.xy) / gridB.zw).x)); }
+  o = vec4(clamp(el, -1., 1.7), m * .6, og, 1.);
 }`;
 const DOWN_F = `#version 300 es
 precision highp float; in vec2 u; uniform sampler2D T; uniform float first; out vec4 o;
@@ -61,7 +60,7 @@ const float TINY = .27; const vec3 AG = vec3(.945, .960, .985), LIME = vec3(.76,
 vec2 uv(vec2 p){ return vec2(p.x, res.y - p.y) / res; }
 float hgt(float e){ return e > 0. ? Zh * sqrt(1. - exp(-1.9 * e)) * 1.06 : e * Zh * .5; }     /* full round shoulders, a calm crown: a cast body */
 float shadow(vec2 p){ vec2 sz = vec2(textureSize(B, 0)), x = p * sz - .5, f = fract(x); x = floor(x); f = f * f * (3. - 2. * f); vec2 h = .75 / sz, q = (x + .5 + f) / sz; return (texture(B, q + h).r + texture(B, q - h).r + texture(B, q + vec2(h.x, -h.y)).r + texture(B, q + vec2(-h.x, h.y)).r) * .25; }
-float H(vec2 p){ vec2 v = textureLod(S, uv(p), 0.).rb; return hgt(v.x) * mix(TINY, 1., step(.5, v.y)); }      /* the small letters: the same profile, scaled to their slim strokes */
+float H(vec2 p){ vec2 v = textureLod(S, uv(p), 0.).rb; return hgt(v.x) * mix(TINY, 1., v.y); }      /* the small letters: the same profile, scaled to their slim strokes */
 float steep(float e){ float x = exp(-1.9 * max(e, 0.)); return x / sqrt(max(1. - x, .012)); }
 float smoothE(vec2 p){                                        /* B-spline: no lattice in the reflections */
   vec2 sz = vec2(textureSize(S, 0)), x = uv(p) * sz - .5, f = fract(x); x = floor(x);
@@ -237,92 +236,193 @@ export function start({ canvas, logo, mark, onFirst = () => {}, onLost = () => {
   function place() { const r = mark.getBoundingClientRect(); box = [r.left + r.width * .0013, r.top + r.width * .0005, r.width, r.width * LH / LW]; U = box[2] / LW; }
 
   /* ── matter ──
-     The body never moves: no spring, no drag, no leaning. A hand does two things to it, both only where it is: it opens a slim slit
-     (cells every GS units: distance to the lips) and it sends a wave through the skin of the letter it touches (nodes every NS units).
-     The wave bends the reflections, never the outline. */
-  const X0 = -110, Y0 = -110, NS = 12, NX = 116, NY = 34, GS = 4, GX = 345, GY = 90, FAR = 46;
-  const wave = new Float32Array(NX * NY), rate = new Float32Array(NX * NY), heat = new Float32Array(NX * NY), sheet = new Float32Array(NX * NY * 4), links = new Uint8Array(NX * NY);
-  const gap = new Float32Array(GX * GY), swell = new Float32Array(GX * GY), slender = new Float32Array(GX * GY), swap = new Float32Array(GX * GY), opening = new Float32Array(GX * GY * 4);
-  let time = 40, sheetT, openT, quiet = false, pen = null, press = 0;
-  const ptr = { x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, sx: 0, sy: 0, on: 0, touch: false, still: 9 }, cuts = [], sway = [0, 0], tilt = [0, 0];
+     A particle fluid in units of the mark (pressure and surface tension after Clavet et al. 2005, own implementation). At rest every grain
+     sits on its seat in the mark. A hand melts what it touches: molten grains forget their seats, are pushed and dragged, pull threads that
+     tear and draw together into drops. While they cool they drift home, trading seats on the way, so whoever is nearest closes the hole.
+     The number of grains never changes: nothing vanishes, it only flows. */
+  const C = 4, BL = 4, KR = 17.5, S0 = 7.7, REACH = 17.4, NS = 12, NX = 116, NY = 34, X0 = -110, Y0 = -110, FULL = 600;
+  const wave = new Float32Array(NX * NY), rate = new Float32Array(NX * NY), sheet = new Float32Array(NX * NY * 4), links = new Uint8Array(NX * NY);
+  let time = 40, sheetT, meltT, N = 0, hx, hy, x, y, px, py, vx, vy, warm, soft, rho, near, calm = true, washed = false;
+  let GX = 0, GY = 0, ox = 0, oy = 0, BX = 0, BY = 0, dens, rest, phi, molten, want, swap, live, touched, field, inside, share, softT, edge, wall = [-200, -200, 1356, 513], solid = null;
+  const hand = () => ({ x: -1e4, y: -1e4, lx: -1e4, ly: -1e4, sx: 0, sy: 0, vx: 0, vy: 0, on: 0, touch: false, still: 9 }), ptr = hand(), other = hand(), hands = [ptr, other], taps = [], sway = [0, 0], tilt = [0, 0];
   const M = new Float32Array(9), LM = new Float32Array(9), lamp = [0, 0, 0];
   const turned = (m, yaw, pitch) => { const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sn = Math.sin(pitch); m.set([cy, 0, -sy, -sy * sn, cp, -cy * sn, sy * cp, sn, cy * cp]); };
   turned(M, 0, PITCH);
-  const HOLD = .34, SHUT = .92;                                        // behind the hand the slit stands open for a moment, then its lips meet and the seam fills up
+  const depth = (a, b) => { const i = a + PAD | 0, j = b + PAD | 0; return i < 0 || j < 0 || i >= TW || j >= PAD + 236 ? -40 : reach[j * TW + i]; };
 
+  /* evenly spread seats: every grain moves to the middle of the metal that is nearest to it (Lloyd), so the rim of the seats follows the rim of the mark */
+  function seats() {
+    const pts = []; let area = 0; for (let j = 0; j < TH; j += 2) for (let i = 0; i < TW; i += 2) if (on[j * TW + i]) { pts.push(i - PAD + .5, j - PAD + .5); area += 4; }
+    const a = [], row = S0 * .866; for (let j = 0, r = 0; r * row < LH; r++) for (let i = r & 1 ? S0 / 2 : 0; i < LW; i += S0) { const v = r * row; if (on[(v + PAD | 0) * TW + (i + PAD | 0)]) a.push(i, v); }
+    const n = a.length / 2, cw = Math.ceil(LW / 14) + 3, ch = Math.ceil(LH / 14) + 3, sx = new Float32Array(n), sy = new Float32Array(n), sn = new Float32Array(n), head = new Int32Array(cw * ch), nxt = new Int32Array(n);
+    for (let k = 0; k < 14; k++) {
+      head.fill(-1); sx.fill(0); sy.fill(0); sn.fill(0); for (let i = 0; i < n; i++) { const c = (a[i * 2 + 1] / 14 + 1 | 0) * cw + (a[i * 2] / 14 + 1 | 0); nxt[i] = head[c]; head[c] = i; }
+      for (let q = 0; q < pts.length; q += 2) { const X = pts[q], Y = pts[q + 1], c = (Y / 14 + 1 | 0) * cw + (X / 14 + 1 | 0); let b = -1, bd = 1e9;
+        for (let v = -cw; v <= cw; v += cw) for (let u = -1; u < 2; u++) for (let i = head[c + u + v] ?? -1; i >= 0; i = nxt[i]) { const d = (a[i * 2] - X) ** 2 + (a[i * 2 + 1] - Y) ** 2; if (d < bd) { bd = d; b = i; } }
+        if (b >= 0) { sx[b] += X; sy[b] += Y; sn[b]++; } }
+      for (let i = 0; i < n; i++) if (sn[i]) { a[i * 2] = sx[i] / sn[i]; a[i * 2 + 1] = sy[i] / sn[i]; }
+    }
+    N = n; hx = new Float32Array(n); hy = new Float32Array(n); for (let i = 0; i < n; i++) { hx[i] = a[i * 2]; hy[i] = a[i * 2 + 1]; }
+    unit = area / (n * Math.PI * KR * KR / 4);
+  }
+  let unit = 1, K = .10, KN = .09, rho0 = 0, rhoR = 0, nearR = 0;
+
+  const texture = (w, h, fmt, type, data = null) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, type, gl.FLOAT, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
   function build() {
-    const own = (i, j) => { const x = X0 + i * NS, y = Y0 + j * NS; return depth(x, y) > -3 ? (x < 577 ? 1 : 2) : 0; };
+    const own = (i, j) => { const a = X0 + i * NS, b = Y0 + j * NS; return depth(a, b) > -3 ? (a < 577 ? 1 : 2) : 0; };
     for (let j = 0, k = 0; j < NY; j++) for (let i = 0; i < NX; i++, k++) { const o = own(i, j); if (!o) continue;      // a wave runs inside its letter and is thrown back at the edge
       links[k] = 16 | (i && own(i - 1, j) === o ? 1 : 0) | (i < NX - 1 && own(i + 1, j) === o ? 2 : 0) | (j && own(i, j - 1) === o ? 4 : 0) | (j < NY - 1 && own(i, j + 1) === o ? 8 : 0); }
-    const tex = (w, h) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, fine ? gl.RGBA32F : gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
-    for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k++) {      // how full the mark is around here: 1 = a slender tip
-      let m = 0; for (let v = -28; v <= 28; v += 7) for (let u = -28; u <= 28; u += 7) if (u * u + v * v <= 800) m = Math.max(m, depth(X0 + i * GS + u, Y0 + j * GS + v)); slender[k] = 1 - smooth((m / 28.9 - .30) / .17); }
-    soften(slender); soften(slender); for (let k = 0; k < slender.length; k++) opening[k * 4 + 2] = slender[k];
-    for (let j = 0, k = 0; j < GY; j++) for (let i = 0; i < GX; i++, k++) inner[k] = depth(X0 + i * GS, Y0 + j * GS);
-    sheetT = tex(NX, NY); openT = tex(GX, GY); shape();
+    sheetT = texture(NX, NY, fine ? gl.RGBA32F : gl.RGBA16F, gl.RGBA);
+    seats(); [px, py, vx, vy, warm, soft, rho, near] = Array.from({ length: 8 }, () => new Float32Array(N)); x = hx.slice(); y = hy.slice(); soft.fill(1); cellOf = new Int32Array(N); order = new Int32Array(N);
+    /* the pressure at which the seats are in balance */
+    pairs(); let a = 0, b = 0, m = 0, n = 0; rho.fill(0); near.fill(0); for (let k = 0; k < pn; k++) { const q = pq[k], i = pi[k], j = pj[k]; rho[i] += q * q; rho[j] += q * q; near[i] += q * q * q; near[j] += q * q * q; }
+    let R = 0, Q = 0; for (let i = 0; i < N; i++) if (depth(hx[i], hy[i]) > 26) { R += rho[i]; Q += near[i]; n++; } R /= n; Q /= n;
+    for (let k = 0; k < pn; k++) { const q = pq[k], r = (1 - q) * REACH; a += q * r; b += q * q * r; } rho0 = R + KN * Q * b / (K * a); rhoR = R; nearR = Q; soft.fill(0);
   }
-  const upload = (t, w, h, data) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, data); };
-  const depth = (px, py) => { const i = px + PAD | 0, j = py + PAD | 0; return i < 0 || j < 0 || i >= TW || j >= PAD + 236 ? -40 : reach[j * TW + i]; };
 
-  function soften(f) {                                                 // one small box blur: no kinks where two pieces of a way meet
-    for (let j = 0; j < GY; j++) { const o = j * GX; swap[o] = f[o]; swap[o + GX - 1] = f[o + GX - 1]; for (let i = 1; i < GX - 1; i++) swap[o + i] = (f[o + i - 1] + f[o + i] + f[o + i + 1]) / 3; }
-    f.set(swap); for (let j = 1; j < GY - 1; j++) for (let i = 0, k = j * GX; i < GX; i++, k++) f[k] = (swap[k - GX] + swap[k] + swap[k + GX]) / 3;
+  /* the room the metal may use: inside the picture, below the head line, above the foot line, and around the claim. Words are never covered */
+  function room() {
+    const at = q => document.querySelector(q)?.getBoundingClientRect(), un = (r, k, o) => (r - box[k]) / U + o, h = at('.site-header'), f = at('.footer'), c = at('.claim'), m = 20;
+    const top = h && h.bottom < box[1] ? h.bottom : 0, bot = f && f.top > box[1] + box[3] ? f.top : H;
+    wall = [un(0, 0, m), Math.max(un(top, 1, m), -620), un(W, 0, -m), Math.min(un(bot, 1, -m), 313 + 620)]; solid = null;
+    if (c && c.height && c.top > box[1] + box[3] * .9) { const r = document.createRange(); r.selectNodeContents(document.querySelector('.claim')); const q = r.getBoundingClientRect(); solid = [un(q.left, 0, -16), un(q.top, 1, -9), un(q.right, 0, 16), un(q.bottom, 1, 9)]; }
+    ox = Math.floor((Math.min(wall[0], 0) - 30) / C) * C; oy = Math.floor((Math.min(wall[1], 0) - 30) / C) * C; const gx = Math.ceil((Math.max(wall[2], LW) + 30 - ox) / C), gy = Math.ceil((Math.max(wall[3], LH) + 30 - oy) / C);
+    if (gx !== GX || gy !== GY || !dens) { GX = gx; GY = gy; BX = Math.ceil(gx / BL); BY = Math.ceil(gy / BL); [dens, rest, phi, field] = Array.from({ length: 4 }, () => new Float32Array(GX * GY)); [molten, want, swap] = Array.from({ length: 3 }, () => new Float32Array(BX * BY)); live = new Uint8Array(BX * BY); touched = new Uint8Array(BX * BY); inside = new Int32Array(GX * GY); share = new Float32Array(GX * GY); }
+    edge = Float32Array.from({ length: GY + 1 }, (_, j) => { const v = oy + j * C; return .5 - .16 * smooth((v - 226) / 14) * smooth((336 - v) / 18); });      // where SPORTS stands the skin holds with fewer grains: its strokes are thinner than a drop
+    for (const f of [rest, phi, molten]) f.fill(0); field.fill(-.6); for (let i = 0; i < N; i++) splat(rest, hx[i], hy[i], unit); dens.set(rest); live.fill(1); surface(60);
+    for (const t of [meltT, softT]) if (t) gl.deleteTexture(t); meltT = texture(GX, GY, fine ? gl.R32F : gl.R16F, gl.RED, field); softT = texture(BX, BY, fine ? gl.R32F : gl.R16F, gl.RED, molten); washed = calm;
   }
-  /* silver holds together: a crumb that has lost its letter between several slits melts away at once. 1 firm, 2 weak (too thin to hold), 3 letter, then its seam */
-  const inner = new Float32Array(GX * GY), seen = new Uint8Array(GX * GY), stack = new Int32Array(GX * GY), far = new Uint8Array(GX * GY), SIDES = [-1, 1, -GX, GX];
-  function crumbs() {
-    for (let k = 0; k < seen.length; k++) seen[k] = inner[k] <= 0 ? 0 : slender[k] > .15 || (gap[k] > 0 && inner[k] + gap[k] > 15) ? 1 : gap[k] > -1.5 ? 2 : 0;
-    let n = 0, end = 0;
-    for (let k0 = 0; k0 < seen.length; k0++) { if (seen[k0] !== 1) continue;
-      const from = end; n = from; stack[end++] = k0; seen[k0] = 4; while (n < end) { const k = stack[n++]; for (const q of SIDES) if (seen[k + q] === 1) { seen[k + q] = 4; stack[end++] = k + q; } }
-      if (end - from >= 130) for (let i = from; i < end; i++) { seen[stack[i]] = 3; far[stack[i]] = 0; } else end = from; }
-    for (n = 0; n < end; n++) { const k = stack[n]; if (far[k] < 5) for (const q of SIDES) if (seen[k + q] === 2) { seen[k + q] = 3; far[k + q] = far[k] + 1; stack[end++] = k + q; } }
-    for (let k = 0; k < seen.length; k++) opening[k * 4 + 2] = slender[k];
-    for (let k = 2 * GX; k < seen.length - 2 * GX; k++) if (seen[k] === 2 || seen[k] === 4) for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const q = k + u + v * GX; if (seen[q] !== 3) { gap[q] = Math.min(gap[q], -8); opening[q * 4 + 2] = 0; } }
+  function splat(f, X, Y, g) {
+    const R = KR / C, r2 = 1 / (R * R), a = (X - ox) / C, b = (Y - oy) / C, i0 = Math.max(0, Math.ceil(a - R)), i1 = Math.min(GX - 1, a + R | 0), j0 = Math.max(0, Math.ceil(b - R)), j1 = Math.min(GY - 1, b + R | 0);
+    for (let j = j0; j <= j1; j++) { const h = 1 - (j - b) * (j - b) * r2; for (let k = j * GX + i0, q = i0 - a, e = j * GX + i1; k <= e; k++, q++) { const w = h - q * q * r2; if (w > 0) f[k] += w * w * w * g; } }
+    if (f === dens) for (let j = j0 >> 2; j <= j1 >> 2; j++) for (let i = i0 >> 2; i <= i1 >> 2; i++) touched[j * BX + i] = 1;
   }
-  /* the slit: capsules along the way of the hand, each with its own age. Kept as the distance to the lips, so every lip gets the same full round shoulder as the mark itself */
-  function shape() {
-    if (!cuts.length) { if (!quiet) { for (let k = 0; k < gap.length; k++) { opening[k * 4] = FAR; opening[k * 4 + 1] = 0; opening[k * 4 + 2] = slender[k]; } upload(openT, GX, GY, opening); } quiet = true; return; }
-    quiet = false; gap.fill(FAR); swell.fill(0);
-    for (const c of cuts) {
-      const dx = c.x2 - c.x1, dy = c.y2 - c.y1, l2 = dx * dx + dy * dy + 1e-6, m = Math.max(c.r1, c.r2) + FAR; if (m <= 0) continue;
-      const i0 = Math.max(0, Math.ceil((Math.min(c.x1, c.x2) - m - X0) / GS)), i1 = Math.min(GX - 1, (Math.max(c.x1, c.x2) + m - X0) / GS | 0), j0 = Math.max(0, Math.ceil((Math.min(c.y1, c.y2) - m - Y0) / GS)), j1 = Math.min(GY - 1, (Math.max(c.y1, c.y2) + m - Y0) / GS | 0);
-      for (let j = j0; j <= j1; j++) for (let i = i0, k = j * GX + i0; i <= i1; i++, k++) {
-        const px = X0 + i * GS - c.x1, py = Y0 + j * GS - c.y1, q = clamp((px * dx + py * dy) / l2, 0, 1), r = mix(c.r1, c.r2, q), d = Math.hypot(px - dx * q, py - dy * q) - r; if (d < gap[k]) gap[k] = d;
-        const b = clamp((r + 14) / 24, 0, 1) * Math.exp(-(((d - 17) / 10) ** 2)); if (b > swell[k]) swell[k] = b;      // what is pressed aside stands up along the lips
+
+  /* neighbour grid + pair list */
+  let cells = new Int32Array(1), next = new Int32Array(1), order, cellOf, PM = 120000, pi = new Int32Array(PM), pj = new Int32Array(PM), pq = new Float32Array(PM), pn = 0;
+  function pairs() {
+    let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (let i = 0; i < N; i++) { if (x[i] < ax) ax = x[i]; if (x[i] > bx) bx = x[i]; if (y[i] < ay) ay = y[i]; if (y[i] > by) by = y[i]; }
+    const h = REACH, gw = ((bx - ax) / h | 0) + 3, gh = ((by - ay) / h | 0) + 3, n = gw * gh; if (cells.length < n + 1) { cells = new Int32Array(n + 1); next = new Int32Array(n + 1); } else cells.fill(0, 0, n + 1);
+    for (let i = 0; i < N; i++) { const c = ((y[i] - ay) / h + 1 | 0) * gw + ((x[i] - ax) / h + 1 | 0); cellOf[i] = c; cells[c + 1]++; }
+    for (let c = 0; c < n; c++) cells[c + 1] += cells[c]; next.set(cells.subarray(0, n)); for (let i = 0; i < N; i++) order[next[cellOf[i]]++] = i;
+    pn = 0; const h2 = h * h;
+    for (let o = 0; o < N; o++) { const i = order[o], c = cellOf[i], X = x[i], Y = y[i], idle = soft[i] === 0;
+      for (let k = o + 1; k < cells[c + 2]; k++) { const j = order[k]; if (idle && soft[j] === 0) continue; const dx = x[j] - X, dy = y[j] - Y, d = dx * dx + dy * dy; if (d < h2 && pn < PM) { pi[pn] = i; pj[pn] = j; pq[pn++] = 1 - Math.sqrt(d) / h; } }
+      const e = c + gw - 1; for (let k = cells[e]; k < cells[e + 3]; k++) { const j = order[k]; if (idle && soft[j] === 0) continue; const dx = x[j] - X, dy = y[j] - Y, d = dx * dx + dy * dy; if (d < h2 && pn < PM) { pi[pn] = i; pj[pn] = j; pq[pn++] = 1 - Math.sqrt(d) / h; } } }
+  }
+
+  /* surface tension over a longer reach than a grain's own: thin strands draw back into the bigger mass, loose matter becomes round */
+  const Q = 12; let peak = 0, QX = 0, QY = 0, pool = new Float32Array(1), pour = new Float32Array(1);
+  function gather() {
+    QX = Math.ceil(GX * C / Q) + 2; QY = Math.ceil(GY * C / Q) + 2; const n = QX * QY; if (pool.length !== n) { pool = new Float32Array(n); pour = new Float32Array(n); } else pool.fill(0);
+    const g = S0 * S0 * .866 / (Q * Q); for (let i = 0; i < N; i++) { const a = clamp((x[i] - ox) / Q, 0, QX - 1.01), b = clamp((y[i] - oy) / Q, 0, QY - 1.01), u = a | 0, v = b | 0, k = v * QX + u, fa = a - u, fb = b - v; pool[k] += (1 - fa) * (1 - fb) * g; pool[k + 1] += fa * (1 - fb) * g; pool[k + QX] += (1 - fa) * fb * g; pool[k + QX + 1] += fa * fb * g; }
+    for (let t = 0; t < 5; t++) { for (let k = 1; k < n - 1; k++) pour[k] = pool[k] * .5 + (pool[k - 1] + pool[k + 1]) * .25; for (let k = QX; k < n - QX; k++) pool[k] = pour[k] * .5 + (pour[k - QX] + pour[k + QX]) * .25; }
+  }
+  /* slow cells of warm and cool, three waves that never repeat: matter gathers in them, big and small, and the necks between grow thin and tear */
+  let CX = 0, tide = new Float32Array(2);
+  function climate() {
+    CX = Math.ceil(GX * C / 48) + 2; const h = Math.ceil(GY * C / 48) + 2; if (tide.length !== CX * h * 2) tide = new Float32Array(CX * h * 2);
+    for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < CX; i++, k += 2) { const X = ox + i * 48, Y = oy + j * 48;
+      const w1 = Math.sin(X * .0270 + Y * .0060 + 1.2 * Math.sin(Y * .0070 + time * .21) + .7 + time * .13), w2 = Math.sin(X * .0140 + Y * .0300 + .9 * Math.sin(X * .0060 - time * .17) - time * .24), w3 = Math.sin(X * .0310 - Y * .0170 + 1.1 * Math.sin(X * .0043 + 2.1) - time * .16);
+      tide[k] = CELL * (w1 * .62 + w2 * .28 + w3 * .55); tide[k + 1] = CELL * (w1 * .14 + w2 * .62 - w3 * .30); }
+  }
+  const PULL = 44000, CELL = 620;
+  const palm = () => clamp((ptr.touch ? 17 : 30) / U, 36, 66);           // how wide a hand parts the metal, in units of the mark
+  function flow(busy) {
+    const rp = palm();
+    gather(); climate(); let top = 0;
+    for (let i = 0; i < N; i++) {
+      let T = warm[i]; const X = x[i], Y = y[i];
+      for (const { lx, ly, dx, dy, l2, hvx, hvy, go } of busy) { const u = clamp(((X - lx) * dx + (Y - ly) * dy) / l2, 0, 1), cx = X - lx - dx * u, cy = Y - ly - dy * u, d = Math.sqrt(cx * cx + cy * cy) + .01;
+        if (d < rp * 3.4) {
+          T = Math.max(T, Math.min(2.2, T + DT * (d < rp * 1.25 ? 40 : 12 * (3.4 - d / rp))));
+          if (go > 0) T = Math.max(T, 1.95 * go * smooth((3.1 - d / rp) / 1.7));
+          const s = smooth(T / .5), e = smooth((1.75 - d / rp) / 1.1) * s, k = 1 - Math.exp(-DT * 26 * e), out = Math.max(0, rp - d) * 13;      // parted, and dragged along: the nearer, the more
+          if (k > 0) { vx[i] += (hvx * .80 * go + cx / d * out - vx[i]) * k; vy[i] += (hvy * .80 * go + cy / d * out - vy[i]) * k; }
+        } }
+      for (const w of taps) { const cx = X - w.x, cy = Y - w.y, d = Math.sqrt(cx * cx + cy * cy) + .1; if (d < 150) { const e = smooth(1 - d / 150); T = Math.max(T, 1.6 * smooth(e * 1.6)); vx[i] += cx / d * e * w.f; vy[i] += cy / d * e * w.f; } }
+      if (T > 0) {
+        const home = 1 - smooth((T - .30) / .80), gx = hx[i] - X, gy = hy[i] - Y, g = Math.sqrt(gx * gx + gy * gy) + .01, vh = Math.min(g * (1.3 + 3.2 * (1 - smooth(T / .5))), 430) * home / g, c = 1 - Math.exp(-DT * (home * (3.2 + 9 * (1 - smooth(T / .35)))));
+        vx[i] += (gx * vh - vx[i]) * c; vy[i] += (gy * vh - vy[i]) * c;
+        /* free: it hangs in the air like in a lava lamp, slow, warm matter rising */
+        const f = 1 - home; if (f > 0) { const v = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]), dr = Math.exp(-DT * (.9 + v / 210) * f), a = f * DT;
+          const ca = (X - ox) / 48, cb = (Y - oy) / 48, cu = ca | 0, ck = ((cb | 0) * CX + cu) * 2, ga = ca - cu, gb = cb - (cb | 0), g0 = (1 - ga) * (1 - gb), g1 = ga * (1 - gb), g2 = (1 - ga) * gb, g3 = ga * gb;
+          vx[i] = vx[i] * dr - a * (tide[ck] * g0 + tide[ck + 2] * g1 + tide[ck + CX * 2] * g2 + tide[ck + CX * 2 + 2] * g3); vy[i] = vy[i] * dr - a * (tide[ck + 1] * g0 + tide[ck + 3] * g1 + tide[ck + CX * 2 + 1] * g2 + tide[ck + CX * 2 + 3] * g3 + 26 * (T - .9)); }
+        const qa = clamp((X - ox) / Q, 1, QX - 2.01), qb = clamp((Y - oy) / Q, 1, QY - 2.01), qu = qa | 0, qv = qb | 0, qk = qv * QX + qu, fa = qa - qu, fb = qb - qv, pl = soft[i] * (.45 + .55 * f) * PULL * DT / Q;
+        vx[i] += pl * mix(pool[qk + 1] - pool[qk], pool[qk + QX + 1] - pool[qk + QX], fb); vy[i] += pl * mix(pool[qk + QX] - pool[qk], pool[qk + QX + 1] - pool[qk + 1], fa);
+        /* nothing sticks to the edge of the picture or to the words: matter rolls off before it gets there */
+        const el = smooth(1 - (X - wall[0]) / 80), er = smooth(1 - (wall[2] - X) / 80), eu = smooth(1 - (Y - wall[1]) / 80), ed = smooth(1 - (wall[3] - Y) / 80); vx[i] += (el - er) * 1500 * f * DT; vy[i] += (eu - ed) * 1500 * f * DT;
+        if (solid && X > solid[0] - 20 && X < solid[2] + 20) { const m = (solid[1] + solid[3]) / 2, o = Y < m ? smooth(1 - (solid[1] - Y) / 46) : -smooth(1 - (Y - solid[3]) / 46); vy[i] -= o * 900 * f * DT; }
+        T -= DT * .46; if (T < 0) T = 0;
+      } else { const c = 1 - Math.exp(-DT * 12); vx[i] += ((hx[i] - X) * 5 - vx[i]) * c; vy[i] += ((hy[i] - Y) * 5 - vy[i]) * c; }
+      if (T < .5 && peak > .8) { const k = ((Y - oy) / C + .5 | 0) * GX + ((X - ox) / C + .5 | 0); if (rest[k] - dens[k] > .16) T = Math.min(.5, T + DT * 2.5); }      // the end of a torn stroke goes soft too and draws up round
+      if (T > top) top = T; warm[i] = T; soft[i] = smooth((T - .04) / .42);
+    }
+    for (let i = taps.length - 1; i >= 0; i--) taps.splice(i, 1);
+    peak = top; pairs();
+    const trade = (i, j) => { const ax = x[i], ay = y[i], bx = x[j], by = y[j]; if ((hx[j] - ax) ** 2 + (hy[j] - ay) ** 2 + (hx[i] - bx) ** 2 + (hy[i] - by) ** 2 < ((hx[i] - ax) ** 2 + (hy[i] - ay) ** 2 + (hx[j] - bx) ** 2 + (hy[j] - by) ** 2) * .985) { let t = hx[i]; hx[i] = hx[j]; hx[j] = t; t = hy[i]; hy[i] = hy[j]; hy[j] = t; } };
+    let hot = 0; for (let i = 0; i < N; i++) if (soft[i] > .15) order[hot++] = i;
+    for (let k = 0; k < pn; k++) {                    // toughness, warmth, seats
+      const i = pi[k], j = pj[k], a = soft[i], b = soft[j]; if (a + b <= 0) continue; const q = pq[k], w = q * .26, ax = (vx[j] - vx[i]) * w, ay = (vy[j] - vy[i]) * w, dt = (warm[j] - warm[i]) * q * .075;
+      vx[i] += ax * a; vy[i] += ay * a; vx[j] -= ax * b; vy[j] -= ay * b; warm[i] += dt; warm[j] -= dt; if (a > .15 && b > .15) trade(i, j);
+    }
+    for (let n = hot; n > 0; n--) { const i = order[Math.random() * hot | 0], j = order[Math.random() * hot | 0]; if (i !== j) trade(i, j); }
+    for (let i = 0; i < N; i++) { px[i] = x[i]; py[i] = y[i]; x[i] += vx[i] * DT; y[i] += vy[i] * DT; rho[i] = near[i] = 0; }
+    for (let k = 0; k < pn; k++) { const i = pi[k], j = pj[k]; const ax = x[j] - x[i], ay = y[j] - y[i], q = 1 - Math.sqrt(ax * ax + ay * ay) / REACH; if (q <= 0) { pq[k] = 0; continue; } pq[k] = q; const a = q * q, b = a * q; rho[i] += a; rho[j] += a; near[i] += b; near[j] += b; }
+    for (let i = 0; i < N; i++) if (soft[i] === 0) { rho[i] = rhoR; near[i] = nearR; }      // a seated grain is in balance
+    for (let k = 0; k < pn; k++) { const q = pq[k]; if (!q) continue; const i = pi[k], j = pj[k], a = soft[i], b = soft[j]; let ax = x[j] - x[i], ay = y[j] - y[i]; const d = Math.sqrt(ax * ax + ay * ay) + .001;
+      const f = clamp((K * (rho[i] + rho[j] - 2 * rho0) * q + KN * (near[i] + near[j]) * q * q) * .5 * REACH * .5, -1.2, 2.5) / d; ax *= f; ay *= f; x[i] -= ax * a; y[i] -= ay * a; x[j] += ax * b; y[j] += ay * b; }
+    let off = 0; for (let i = 0; i < N; i++) {
+      if (soft[i] > 0) {
+        if (x[i] < wall[0]) x[i] = wall[0]; else if (x[i] > wall[2]) x[i] = wall[2]; if (y[i] < wall[1]) y[i] = wall[1]; else if (y[i] > wall[3]) y[i] = wall[3];
+        if (solid) { const a = x[i] - solid[0], b = solid[2] - x[i], c = y[i] - solid[1], d = solid[3] - y[i]; if (a > 0 && b > 0 && c > 0 && d > 0) { const m = Math.min(a, b, c, d) * .4 + .5; if (m >= c * .4 + .49) y[i] -= m; else if (m >= d * .4 + .49) y[i] += m; else x[i] += a < b ? -m : m; } }
+        vx[i] = (x[i] - px[i]) / DT; vy[i] = (y[i] - py[i]) / DT;
       }
+      const g = Math.abs(hx[i] - x[i]) + Math.abs(hy[i] - y[i]); if (g > off) off = g; if (warm[i] > 0) off = 9;
     }
-    soften(gap); soften(swell); crumbs(); for (let k = 0; k < gap.length; k++) { opening[k * 4] = gap[k]; opening[k * 4 + 1] = swell[k]; }
-    upload(openT, GX, GY, opening);
+    if (off < .12 && !busy.length) { x.set(hx); y.set(hy); vx.fill(0); vy.fill(0); calm = true; }
   }
-  function stir(px, py, f, r) { for (let j = 0, k = 0; j < NY; j++) for (let i = 0; i < NX; i++, k++) { const d2 = (X0 + i * NS - px) ** 2 + (Y0 + j * NS - py) ** 2; if (d2 > r * r * 9) continue; const e = Math.exp(-d2 / (r * r)); rate[k] -= e * f; heat[k] = Math.min(1, heat[k] + e * Math.abs(f) * .05); } }
 
-  const slit = () => Math.max(10, Math.min(13, 3.9 / U));               // half the width of the opening in units of the mark: slim on every screen, never thinner than a finger can see
-  const shut = way => 1 - smooth((way - 90) / 130);
-  const open = age => age < HOLD ? 1 : 1 - smooth((age - HOLD) / SHUT);
+  /* grains → surface. Density gives the outline; the thickness is that of a pillow under pressure (∇²φ = −1), just like the mark's own, so molten metal is
+     as round as cast metal. Where the grains lie as they do at rest, the mark itself is shown, crisp; elsewhere the fluid, and the change is slow */
+  function skin() {
+    let n = 0; for (let i = 0; i < N; i++) if (Math.abs(x[i] - hx[i]) + Math.abs(y[i] - hy[i]) > .08) order[n++] = i;
+    if (n > N / 2) { touched.fill(1); dens.fill(0); for (let i = 0; i < N; i++) splat(dens, x[i], y[i], unit); }      // only what has moved, or everything: whatever is less work
+    else { touched.fill(0); dens.set(rest); for (let k = 0; k < n; k++) { const i = order[k]; splat(dens, x[i], y[i], unit); splat(dens, hx[i], hy[i], -unit); } }
+    for (let j = 0, b = 0; j < BY; j++) for (let i = 0; i < BX; i++, b++) { let w = 0; if (touched[b]) { const lim = edge[Math.min(GY, j * BL + 2)] < .45 ? .16 : .10; for (let v = j * BL; v < Math.min(GY, j * BL + BL) && !w; v++) for (let k = v * GX + i * BL, e = Math.min(k + BL, (v + 1) * GX); k < e; k++) if (Math.abs(dens[k] - rest[k]) > lim) { w = 1; break; } } want[b] = w; }
+    for (let b = 1; b < want.length - 1; b++) swap[b] = want[b - 1] + want[b] + want[b + 1]; let left = 0;
+    for (let b = BX; b < want.length - BX; b++) { const w = smooth((swap[b - BX] + swap[b] + swap[b + BX]) * .36), m = molten[b], v = m + (w - m) * (w > m ? .45 : edge[(b / BX | 0) * BL] < .45 ? .10 : .035); molten[b] = v < .004 && !w ? 0 : v; if (molten[b] > left) left = molten[b]; }
+    live.fill(0); let a = BX, c = 0, t = BY, d = 0; for (let j = 0, b = 0; j < BY; j++) for (let i = 0; i < BX; i++, b++) if (molten[b] > 0) { const i0 = Math.max(0, i - 2), i1 = Math.min(BX - 1, i + 2), j0 = Math.max(0, j - 2), j1 = Math.min(BY - 1, j + 2); for (let v = j0; v <= j1; v++) live.fill(1, v * BX + i0, v * BX + i1 + 1); if (i0 < a) a = i0; if (i1 > c) c = i1; if (j0 < t) t = j0; if (j1 > d) d = j1; }
+    if (c >= a) { surface(8); const i = a * BL, j = t * BL, w = Math.min(GX, (c + 1) * BL) - i, h = Math.min(GY, (d + 1) * BL) - j;
+      gl.bindTexture(gl.TEXTURE_2D, meltT); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, GX); gl.texSubImage2D(gl.TEXTURE_2D, 0, i, j, w, h, gl.RED, gl.FLOAT, field, j * GX + i); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); }
+    gl.bindTexture(gl.TEXTURE_2D, softT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, BX, BY, gl.RED, gl.FLOAT, molten);
+    if (calm && !left) washed = true;
+  }
+  function surface(rounds) {                                           // only where something is molten
+    let n = 0; for (const red of [0, 1]) {
+      for (let j = 1; j < GY - 1; j++) { const T = edge[j], row = (j >> 2) * BX; for (let i = 0; i < BX; i++) if (live[row + i]) for (let k = j * GX + i * BL + ((j + red) & 1), e = Math.min(j * GX + i * BL + BL, j * GX + GX - 1); k < e; k += 2) { const r = dens[k];
+        if (r <= T) { phi[k] = 0; field[k] = Math.max(-.6, (r - T) * 1.2); continue; }
+        /* where a neighbour lies outside, the edge runs between the two: its exact place keeps the rim smooth */
+        let g = 0; let q = dens[k - 1]; g += q > T ? 1 : 1 / Math.max(.12, (r - T) / (r - q)); q = dens[k + 1]; g += q > T ? 1 : 1 / Math.max(.12, (r - T) / (r - q)); q = dens[k - GX]; g += q > T ? 1 : 1 / Math.max(.12, (r - T) / (r - q)); q = dens[k + GX]; g += q > T ? 1 : 1 / Math.max(.12, (r - T) / (r - q));
+        inside[n] = k; share[n++] = 1 / g; } } }
+    const CC = C * C; for (let s = 0; s < rounds; s++) for (let q = 0; q < n; q++) { const k = inside[q]; phi[k] += ((phi[k - 1] + phi[k + 1] + phi[k - GX] + phi[k + GX] + CC) * share[q] - phi[k]) * 1.6; }
+    for (let q = 0; q < n; q++) { const k = inside[q], e = Math.max(0, phi[k] / FULL); field[k] = -Math.log(1 - 1.9 * e / (1 + 1.81 * e)) / 1.9; }      // domed like a drop: wide masses never go flat on top
+  }
+  function stir(ax, ay, f, r) { for (let j = 0, k = 0; j < NY; j++) for (let i = 0; i < NX; i++, k++) { const d2 = (X0 + i * NS - ax) ** 2 + (Y0 + j * NS - ay) ** 2; if (d2 < r * r * 9) rate[k] -= Math.exp(-d2 / (r * r)) * f; } }
+
   function step() {
-    time += DT; const mx = (ptr.x - box[0]) / U, my = (ptr.y - box[1]) / U, lx = (ptr.lx - box[0]) / U, ly = (ptr.ly - box[1]) / U, dl = Math.hypot(mx - lx, my - ly);
-    ptr.still = dl > .4 ? 0 : ptr.still + DT;
-    /* a finger parts the silver as long as it lies there, a mouse as long as it moves */
-    const want = ptr.on && (ptr.touch || ptr.still < .5) ? 1 : 0; press += (want - press) * (1 - Math.exp(-DT * (want ? 26 : 8)));
-    const R = slit() * press;
-    if (ptr.on && press > .08) {
-      if (!pen) { cuts.push(pen = { x1: mx, y1: my, x2: mx, y2: my, a1: 0, a2: 0, w1: R, w2: R, k1: 1, k2: 1, r1: 0, r2: 0 }); stir(mx, my, ptr.touch ? 7 : 3, 26); }
-      else if (Math.hypot(mx - pen.x1, my - pen.y1) < 10) { pen.x2 = mx; pen.y2 = my; pen.a1 = Math.min(pen.a1, dl > .4 ? 9 : 0); pen.w2 = R; if (dl <= .4) pen.w1 = Math.max(pen.w1, R); }
-      else for (let o = pen, x = o.x2, y = o.y2, n = Math.ceil(Math.hypot(mx - x, my - y) / 24) || 1, i = 1; i <= n; i++) { o = pen; cuts.push(pen = { x1: o.x2, y1: o.y2, x2: mix(x, mx, i / n), y2: mix(y, my, i / n), a1: 0, a2: 0, w1: o.w2, w2: R, k1: 1, k2: 1, r1: 0, r2: 0 }); }
-      pen.a2 = 0; if (dl > .4) stir(mx, my, Math.min(dl, 60) * .11, 20);
-    } else pen = null;
-    /* only the last stretch through the metal stands open, however long and fast the way is: the letters stay letters, and their weight stays where it is */
-    let way = 0; for (let i = cuts.length - 1; i >= 0; i--) {
-      const c = cuts[i], l = Math.hypot(c.x2 - c.x1, c.y2 - c.y1), metal = depth((c.x1 + c.x2) / 2, (c.y1 + c.y2) / 2) > -4 ? 1 : .12, k2 = shut(way); way += l * metal; const k1 = shut(way);
-      if (c !== pen) { c.a1 += DT; c.a2 += DT; } else if (dl > .4) c.a1 += DT * .5;
-      c.k1 = Math.min(c.k1, k1); c.k2 = Math.min(c.k2, k2); c.r1 = (c.w1 + FAR) * Math.min(open(c.a1), c.k1) - FAR; c.r2 = (c.w2 + FAR) * Math.min(open(c.a2), c.k2) - FAR; if (Math.max(c.r1, c.r2) <= 1 - FAR) cuts.splice(i, 1);
+    time += DT; const busy = [];
+    for (const h of hands) {
+      const mx = (h.x - box[0]) / U, my = (h.y - box[1]) / U, lx = (h.lx - box[0]) / U, ly = (h.ly - box[1]) / U, dx = mx - lx, dy = my - ly, dl = Math.hypot(dx, dy), l2 = dl * dl + 1e-6; h.lx = h.x; h.ly = h.y;
+      h.still = dl > .4 ? 0 : h.still + DT; h.vx = mix(h.vx, dx / DT, .5); h.vy = mix(h.vy, dy / DT, .5); if (!h.on || !(h.touch || h.still < 2.2)) continue;      // a finger melts as long as it lies there, a mouse until it has rested for a while
+      const sp = Math.hypot(h.vx, h.vy), cap = Math.min(1, 1500 / (sp + 1)); busy.push({ lx, ly, dx, dy, l2, hvx: h.vx * cap, hvy: h.vy * cap, go: smooth(sp / 260) }); if (dl > .4) stir(mx, my, Math.min(dl, 60) * .11, 20);
+      if (calm) { const q = (palm() * 2.2) ** 2; for (let i = 0; i < N && calm; i++) { const u = clamp(((x[i] - lx) * dx + (y[i] - ly) * dy) / l2, 0, 1); if ((x[i] - lx - dx * u) ** 2 + (y[i] - ly - dy * u) ** 2 < q) calm = washed = false; } }
     }
-
-    const cool = Math.exp(-DT * 1.1), damp = Math.exp(-DT * 2.6);
-    for (let k = 0; k < wave.length; k++) { const l = links[k]; if (!l) continue; const h = wave[k]; let s = 0; if (l & 1) s += wave[k - 1] - h; if (l & 2) s += wave[k + 1] - h; if (l & 4) s += wave[k - NX] - h; if (l & 8) s += wave[k + NX] - h; rate[k] = (rate[k] + (s * 1150 - h * 60) * DT) * damp; heat[k] *= cool; }
-    for (let k = 0; k < wave.length; k++) { wave[k] = clamp(wave[k] + rate[k] * DT, -1.2, 1.2); sheet[k * 4] = wave[k]; sheet[k * 4 + 2] = heat[k]; }
-    shape(); ptr.lx = ptr.x; ptr.ly = ptr.y;
+    if (taps.length) calm = washed = false;
+    if (!calm) flow(busy);
+    const damp = Math.exp(-DT * 2.6);
+    for (let k = 0; k < wave.length; k++) { const l = links[k]; if (!l) continue; const h = wave[k]; let s = 0; if (l & 1) s += wave[k - 1] - h; if (l & 2) s += wave[k + 1] - h; if (l & 4) s += wave[k - NX] - h; if (l & 8) s += wave[k + NX] - h; rate[k] = (rate[k] + (s * 1150 - h * 60) * DT) * damp; }
+    for (let k = 0; k < wave.length; k++) { wave[k] = clamp(wave[k] + rate[k] * DT, -1.2, 1.2); sheet[k * 4] = wave[k]; }
 
     lamp[2] += ((ptr.on ? 1 : 0) - lamp[2]) * .12; if (ptr.on) { lamp[0] = ptr.sx; lamp[1] = ptr.sy; }
     /* the body stands still, the studio around it turns: slowly on its own, a little with the hand or with the phone */
@@ -331,10 +431,11 @@ export function start({ canvas, logo, mark, onFirst = () => {}, onLost = () => {
   }
 
   /* ── drawing ── */
+  const upload = (t, w, h, data) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, data); };
   function render(mask = 0) {
-    upload(sheetT, NX, NY, sheet);
-    let p = P.resolve; into(surfT); gl.useProgram(p.p); bind(p, 'L', markTex, 0); bind(p, 'B', sheetT, 1); bind(p, 'C', openT, 2);
-    gl.uniform2f(p.u('res'), W, H); gl.uniform4f(p.u('box'), ...box); gl.uniform4f(p.u('gridB'), X0 - NS / 2, Y0 - NS / 2, NX * NS, NY * NS); gl.uniform4f(p.u('gridC'), X0 - GS / 2, Y0 - GS / 2, GX * GS, GY * GS); gl.uniform1f(p.u('t'), time % 1000); draw();
+    upload(sheetT, NX, NY, sheet); if (!washed) skin();
+    let p = P.resolve; into(surfT); gl.useProgram(p.p); bind(p, 'L', markTex, 0); bind(p, 'B', sheetT, 1); bind(p, 'C', meltT, 2); bind(p, 'D', softT, 3); gl.uniform4f(p.u('gridD'), ox - C / 2, oy - C / 2, BX * BL * C, BY * BL * C);
+    gl.uniform2f(p.u('res'), W, H); gl.uniform4f(p.u('box'), ...box); gl.uniform4f(p.u('gridB'), X0 - NS / 2, Y0 - NS / 2, NX * NS, NY * NS); gl.uniform4f(p.u('gridC'), ox - C / 2, oy - C / 2, GX * C, GY * C); gl.uniform1f(p.u('t'), time % 1000); draw();
     p = P.down; gl.useProgram(p.p); let src = surfT; downs.forEach((d, i) => { into(d); bind(p, 'T', src.tex, 0); gl.uniform1f(p.u('first'), i ? 0 : 1); draw(); src = d; });
     p = P.up; gl.useProgram(p.p); const wt = [[.42, .40], [.62, .42], [.80, .36], [.95, .30]];
     for (let i = 3; i >= 0; i--) { into(ups[i]); bind(p, 'T', src.tex, 0); bind(p, 'S', downs[i].tex, 1); gl.uniform2f(p.u('w'), ...wt[i]); draw(); src = ups[i]; }
@@ -347,7 +448,7 @@ export function start({ canvas, logo, mark, onFirst = () => {}, onLost = () => {
     into(null); p = P.last; gl.useProgram(p.p); bind(p, 'C', sceneT.tex, 0); bind(p, 'T', src.tex, 1); gl.uniform2f(p.u('px'), 1 / canvas.width, 1 / canvas.height); draw();
   }
 
-  /* nobody has touched it yet: an unseen hand cuts through once or twice, so everyone sees that it can be done */
+  /* nobody has touched it yet: an unseen hand melts through once or twice, so everyone sees that it can be done */
   let idle = 0, ghost = -1, shown = 0, ga = 0, gx = 0;
   function invite(dt) {
     if (ghost < 0) { idle += dt; if (shown > 1 || idle < (shown ? 11 : 3.4)) return; ghost = 0; idle = 0; gx = [.27, .73][shown++]; ga = shown % 2 ? .5 : -.5; }
@@ -359,42 +460,43 @@ export function start({ canvas, logo, mark, onFirst = () => {}, onLost = () => {
   /* ── input: from the screen onto the body, at the height of the lips ── */
   const lens = () => Math.max(box[2] * 2.3, 700);
   const onto = (sx, sy) => { const cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2, cam = lens(), r = [sx - cx, sy - cy, -cam], o = [0, 0, cam], back = v => [0, 3, 6].map(k => v[0] * M[k] + v[1] * M[k + 1] + v[2] * M[k + 2]), O = back(o), D = back(r), t = (box[2] * THICK * AIM - O[2]) / D[2]; return [cx + O[0] + D[0] * t, cy + O[1] + D[1] * t]; };
-  const move = (sx, sy, touch = false) => { const [a, b] = onto(sx, sy); if (!ptr.on) { ptr.lx = a; ptr.ly = b; press = 0; pen = null; ptr.still = 0; } ptr.x = a; ptr.y = b; ptr.sx = sx; ptr.sy = sy; ptr.touch = touch; ptr.on = 1; };
-  const tap = (sx, sy) => { const [a, b] = onto(sx, sy); stir((a - box[0]) / U, (b - box[1]) / U, 14, 30); };
-  const off = () => { ptr.on = 0; ptr.x = ptr.lx; ptr.y = ptr.ly; };
+  const move = (sx, sy, touch = false, h = ptr) => { const [a, b] = onto(sx, sy); if (!h.on) { h.lx = a; h.ly = b; h.vx = h.vy = 0; h.still = 0; } h.x = a; h.y = b; h.sx = sx; h.sy = sy; h.touch = touch; h.on = 1; };
+  const tap = (sx, sy) => { const [a, b] = onto(sx, sy); const u = (a - box[0]) / U, v = (b - box[1]) / U; stir(u, v, 14, 30); taps.push({ x: u, y: v, f: 330 }); };
+  const off = (h = ptr) => { h.on = 0; h.x = h.lx; h.y = h.ly; };
   if (!capture) {
     const free = e => !e.target.closest?.('dialog, button, a');
     addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; human(); if (e.target.closest?.('dialog')) off(); else move(e.clientX, e.clientY); }, { passive: true });
     addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && e.button === 0 && free(e)) tap(e.clientX, e.clientY); }, { passive: true });
-    document.documentElement.addEventListener('pointerleave', off);
-    let id = null; const mine = e => [...e.changedTouches].find(q => q.identifier === id);      // one finger cuts. A second one means zoom: the hand lets go
-    addEventListener('touchstart', e => { human(); if (e.touches.length > 1) { id = null; off(); return; } if (!free(e)) return; const q = e.changedTouches[0]; id = q.identifier; off(); move(q.clientX, q.clientY, true); }, { passive: true });
-    addEventListener('touchmove', e => { const q = mine(e); if (q) move(q.clientX, q.clientY, true); }, { passive: true });
-    for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (mine(e)) { id = null; off(); } }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => off());
+    const ids = [null, null];      // two fingers melt at once. When the browser takes them for a zoom, it says so (touchcancel) and the hands let go
+    addEventListener('touchstart', e => { human(); if (e.touches.length === e.changedTouches.length) ids.fill(null); if (!free(e)) return; for (const q of e.changedTouches) { const k = ids[0] === null ? 0 : ids[1] === null ? 1 : -1; if (k < 0) return; ids[k] = q.identifier; off(hands[k]); move(q.clientX, q.clientY, true, hands[k]); } }, { passive: true });
+    addEventListener('touchmove', e => { for (const q of e.changedTouches) { const k = ids.indexOf(q.identifier); if (k >= 0) move(q.clientX, q.clientY, true, hands[k]); } }, { passive: true });
+    for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { for (const q of e.changedTouches) { const k = ids.indexOf(q.identifier); if (k >= 0) { ids[k] = null; off(hands[k]); } } }, { passive: true });
     let g0 = null;   // tilt where the browser gives it without asking (Android): it moves the light, never the logo
     addEventListener('deviceorientation', e => { if (e.gamma == null) return; g0 ||= [e.gamma, e.beta]; g0[0] += (e.gamma - g0[0]) * .004; g0[1] += (e.beta - g0[1]) * .004; tilt[0] = clamp((e.gamma - g0[0]) * .014, -.34, .34); tilt[1] = clamp((e.beta - g0[1]) * -.010, -.22, .22); }, { passive: true });
   }
-  addEventListener('resize', () => { if (canvas.clientWidth !== W || canvas.clientHeight !== H) resize(); place(); });
+  addEventListener('resize', () => { if (canvas.clientWidth !== W || canvas.clientHeight !== H) resize(); place(); room(); });
 
-  readMark(logo); build(); resize(); place(); for (let i = 0; i < 30; i++) step(); render(); onFirst();
+  readMark(logo); build(); resize(); place(); room(); for (let i = 0; i < 30; i++) step(); render(); onFirst();
 
   let last = 0, acc = 0, alive = true, slow = 0, fpsT = 0, fpsN = 0, fps = 0;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); alive = false; onLost(); });      // a phone takes the graphics away from a page in the background: the still stands in, then everything starts anew
   canvas.addEventListener('webglcontextrestored', () => { if (!alive) onBack(); }, { once: true });
   function tick(now) {
-    if (!alive) return; requestAnimationFrame(tick); if (document.hidden || (resting() && !cuts.length)) { last = now; return; }      // behind an open layer it rests
+    if (!alive) return; requestAnimationFrame(tick); if (document.hidden || (resting() && washed)) { last = now; return; }      // behind an open layer it rests
     const dt = Math.min(.05, (now - last) / 1000 || DT); last = now;
     if (!resting()) invite(dt); acc = Math.min(acc + dt, DT * 2.2);
     let n = 0; while (acc >= DT * .75 && n++ < 2) { step(); acc = Math.max(0, acc - DT); }
     render();
     fpsN++; fpsT += dt; if (fpsT > 1.5) { fps = fpsN / fpsT; fpsN = fpsT = 0; if (fps < 52 && !api.probe) { if (++slow > 1 && quality > .7) { quality = Math.max(.7, quality - .2); slow = 0; resize(); } } else slow = 0; }
   }
-  const api = { get fps() { return fps; }, get quality() { return quality; }, get n() { return GX * GY; }, get cuts() { return cuts.length; }, get box() { return box; }, get time() { return time; }, wake() { if (alive) render(); } };      // wake: a fresh picture right before a layer closes, no browser may show an empty canvas for a moment
+  const api = { get fps() { return fps; }, get quality() { return quality; }, get n() { return N; }, get cuts() { return calm ? 0 : 1; }, get washed() { return washed; }, get box() { return box; }, get time() { return time; }, wake() { if (alive) render(); } };      // wake: a fresh picture right before a layer closes, no browser may show an empty canvas for a moment
   const mask = (kind = 1, [x, y, w, h] = [0, 0, canvas.width, canvas.height]) => { render(kind); const b = new Uint8Array(w * h * 4); gl.readPixels(x, canvas.height - y - h, w, h, gl.RGBA, gl.UNSIGNED_BYTE, b); render(0); return { w, h, b }; };
   if (capture) Object.assign(api, {
     pointer: (a, b, on = true, touch = false) => on ? move(a, b, touch) : off(), tap, hit: () => [ptr.x, ptr.y], state: s => { if (s) { time = s[0]; sway[0] = s[1]; sway[1] = s[2]; } return [time, sway[0], sway[1]]; },
     advance(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) step(); render(); },
     mask(kind = 1) { const { w, h, b } = mask(kind); let r = ''; for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) r += b[((h - 1 - yy) * w + xx) * 4] > 127 ? 1 : 0; return { w, h, m: r }; },
+    skin(n) { const t = performance.now(); for (let i = 0; i < n; i++) skin(); return (performance.now() - t) / n; },
     bench(n) { const t = performance.now(); for (let i = 0; i < n; i++) step(); return (performance.now() - t) / n; },
   });
   else { requestAnimationFrame(tick); if (/[?&]probe\b/.test(location.search)) api.probe = mask; }      // ?probe: the measuring tools read the outline from the running page

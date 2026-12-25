@@ -26,7 +26,7 @@ export function comet({ capture = false } = {}) {
   const JOINTS = 9, rope = Array.from({ length: JOINTS }, () => [0, 0]), drops = [], tips = TAILS.map(() => ({ x: 0, y: 0, due: Math.random(), last: null }));
   const at = { x: 0, y: 0, on: false, touch: false, life: 0, still: 0, vx: 0, vy: 0, px: 0, py: 0, over: 0, dark: 0, press: 0, gust: 0, calm: 0 };
   let time = 0, mode = 'free', paper = false, seen = false;
-  const radius = () => (at.touch ? 15 : 12.5);                          // under a finger it is bigger: the tails must reach out from below it
+  const radius = () => (at.touch ? 10.9 : 9.1);                         // under a finger it is bigger: the tails must reach out from below it
 
   const layRope = a => { for (let i = 0; i < JOINTS; i++) { rope[i][0] = at.x + Math.cos(a) * i * radius() * .62; rope[i][1] = at.y + Math.sin(a) * i * radius() * .62; } };
   function move(x, y, touch = false) {
@@ -37,7 +37,7 @@ export function comet({ capture = false } = {}) {
   function drop(x, y, vx, vy, r, life, prev = null) { if (drops.length > 260) drops.shift(); const d = { x, y, vx, vy, r, life, age: 0, ph: Math.random() * 6.283, prev, size: 0 }; drops.push(d); return d; }
 
   /* a point of the icon → screen: the head is stiff, everything behind it lies along the rope */
-  let stretch = 1, dirs = new Float32Array(JOINTS), R = 12.5, tail = 1, fire = 1;
+  let stretch = 1, dirs = new Float32Array(JOINTS), R = 9.1, tail = 1, fire = 1;
   function onto(s, n, out) {
     if (s > .7) { const f = smooth((s - .7) / 3.2); s = .7 + (s - .7) * stretch * tail; n *= 1 - .22 * f * (stretch - 1); }
     const a0 = dirs[0]; if (s <= .7) { out[0] = at.x + (Math.cos(a0) * s - Math.sin(a0) * n) * R; out[1] = at.y + (Math.sin(a0) * s + Math.cos(a0) * n) * R; return; }
@@ -141,7 +141,7 @@ export function comet({ capture = false } = {}) {
       root.addEventListener('pointerleave', off); addEventListener('blur', off);
     }
     let id = null; const mine = e => [...e.changedTouches].find(q => q.identifier === id);      // a finger: the comet is there from the first moment, then it burns out
-    addEventListener('touchstart', e => { if (e.touches.length > 1) { id = null; if (at.touch) off(); return; } if (e.target.closest?.('dialog, button, a')) return; const q = e.changedTouches[0]; id = q.identifier; mode = 'free'; paper = false; at.on = false; at.life = Math.min(at.life, .04); move(q.clientX, q.clientY, true); }, { passive: true });
+    addEventListener('touchstart', e => { if (e.touches.length > 1 && id !== null) return; if (e.target.closest?.('dialog, button, a')) return; const q = e.changedTouches[0]; id = q.identifier; mode = 'free'; paper = false; at.on = false; at.life = Math.min(at.life, .04); move(q.clientX, q.clientY, true); }, { passive: true });
     addEventListener('touchmove', e => { const q = mine(e); if (q) move(q.clientX, q.clientY, true); }, { passive: true });
     for (const n of ['touchend', 'touchcancel']) addEventListener(n, e => { if (mine(e)) { id = null; off(); } }, { passive: true });
     let last = 0; const tick = now => {

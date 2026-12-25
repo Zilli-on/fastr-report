@@ -48,10 +48,17 @@ test('v16: one fixed page that cannot scroll, the mark in the exact middle', () 
   assert.doesNotMatch(html, /maximum-scale|user-scalable/, 'zoom stays possible');
 });
 
-test('v16: the mark is anchored: nothing drags, leans or carries the body', () => {
+test('v17: the mark melts under a hand and always comes home; page, pose and words stay where they are', () => {
   assert.doesNotMatch(lava, /nudge|pose\.|getBoundingClientRect\(\); return r\.top/, 'nothing from the scrolling story is left');
   assert.equal((lava.match(/turned\(M, /g) || []).length, 1, 'the inclination is set once and never changes');
   assert.match(lava, /turned\(LM, sway\[0\], sway\[1\]\)/, 'only the studio light turns');
+  assert.match(lava, /x\.set\(hx\); y\.set\(hy\);/, 'at rest every grain sits exactly on its seat in the mark');
+  assert.match(lava, /at\('\.site-header'\), f = at\('\.footer'\), c = at\('\.claim'\)/, 'the metal keeps clear of the words');
+});
+
+test('v17: the comet is 25 to 30 % smaller than in v16 (15 and 12.5 px)', () => {
+  const [, touch, mouse] = comet.match(/at\.touch \? ([\d.]+) : ([\d.]+)\)/).map(Number);
+  for (const [now, before] of [[touch, 15], [mouse, 12.5]]) assert.ok(now / before >= .70 && now / before <= .75, `${now}`);
 });
 
 test('v16: every text of the old sections is still there, word for word, one tap away', async () => {
