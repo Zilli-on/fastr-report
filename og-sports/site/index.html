@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="#0a0a0a" name="theme-color"/>
+<meta content="noindex,nofollow,noarchive" name="robots"/>
+<meta content="OG SPORTS verbindet im Sport die richtigen Menschen, Marken und Sportler und macht Sport in Österreich wertvoll." name="description"/>
+<title>OG SPORTS — Own Greatness.</title>
+<link href="favicon.ico" rel="icon" sizes="16x16 32x32 48x48"/>
+<link href="icons/og-app.svg" rel="icon" type="image/svg+xml"/>
+<link href="icons/apple-touch-icon.png" rel="apple-touch-icon" sizes="180x180"/>
+<link href="site.webmanifest" rel="manifest"/>
+<meta content="OG SPORTS" property="og:site_name"/>
+<meta content="OG SPORTS — Own Greatness." property="og:title"/>
+<meta content="Die richtigen Menschen, die richtigen Marken, die richtigen Sportler. Aus Wien, für den Sport in Österreich und darüber hinaus." property="og:description"/>
+<meta content="website" property="og:type"/>
+<link as="font" crossorigin="" href="fonts/archivo-var-latin.woff2" rel="preload" type="font/woff2"/>
+<link href="styles.css" rel="stylesheet"/>
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" data-de="Zum Inhalt" data-en="Skip to content" href="#main">Zum Inhalt</a>
+<!-- v17 (Fabi 25.12.2026): one fixed page, nothing scrolls. The OG SPORTS mark stands in the middle, in liquid silver. A finger
+     melts it like a lava lamp, and it flows back into the exact mark (lava.js, own particle fluid + WebGL 2). The pointer is the
+     FASTR icon (comet.js). Everything else lies one tap away in layers over the page. docs/V17_LAVA.md -->
+<header class="site-header">
+<button aria-label="Switch to English" class="language" type="button"><span class="lang-de active">DE</span><span aria-hidden="true">/</span><span class="lang-en">EN</span></button>
+</header>
+<main class="hero" id="main">
+<h1><span class="mark"><img alt="OG SPORTS" class="mark-img" decoding="async" draggable="false" fetchpriority="high" height="313" src="assets/og-sports-white.svg" width="1156"/></span> <span class="claim" data-de="Own Greatness." data-en="Own Greatness.">Own Greatness.</span></h1>
+</main>
+<div aria-hidden="true" class="stage"><canvas id="lava-canvas"></canvas></div>
+
+<footer class="footer">
+<nav aria-label="Mehr über OG SPORTS" class="more" data-label-de="Mehr über OG SPORTS" data-label-en="More about OG SPORTS"><button aria-haspopup="dialog" data-dialog="about-dialog" type="button"><span data-de="Über uns" data-en="About">Über uns</span></button><button aria-haspopup="dialog" data-dialog="fastr-dialog" type="button"><span data-de="FASTR" data-en="FASTR">FASTR</span></button><button aria-haspopup="dialog" data-dialog="athletes-dialog" type="button"><span data-de="Sportler" data-en="Athletes">Sportler</span></button><button aria-haspopup="dialog" data-dialog="contact-dialog" type="button"><span data-de="Kontakt" data-en="Contact">Kontakt</span></button></nav>
+<p class="footer-line"><span>© 2026 OG Sports GmbH · Wien</span><button aria-haspopup="dialog" data-dialog="imprint-dialog" type="button"><span data-de="Impressum" data-en="Legal notice">Impressum</span></button></p>
+</footer>
+
+<dialog aria-labelledby="about-title" class="notes-dialog layer" id="about-dialog">
+<div class="dialog-bar"><span class="label" data-de="OG SPORTS / Über uns" data-en="OG SPORTS / About">OG SPORTS / Über uns</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>
+<div class="notes-inner">
+<h2 class="title" id="about-title"><span data-de="Die richtigen Menschen," data-en="The right people,">Die richtigen Menschen,</span> <span data-de="die richtigen Marken," data-en="the right brands,">die richtigen Marken,</span> <span data-de="die richtigen Sportler." data-en="the right athletes.">die richtigen Sportler.</span></h2>
+<p class="text" data-de="Aus Wien, für Österreich und darüber hinaus." data-en="From Vienna, for Austria and beyond.">Aus Wien, für Österreich und darüber hinaus.</p>
+<button class="pill" data-dialog="contact-dialog" type="button"><span data-de="Schreib uns." data-en="Write to us.">Schreib uns.</span></button>
+</div>
+</dialog>
+
+<dialog aria-labelledby="fastr-title" class="notes-dialog layer" id="fastr-dialog">
+<div class="dialog-bar"><span class="label" data-de="OG SPORTS / FASTR" data-en="OG SPORTS / FASTR">OG SPORTS / FASTR</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>
+<div class="notes-inner">
+<h2 class="title" id="fastr-title"><span data-de="Wir laufen schnell." data-en="We run fast.">Wir laufen schnell.</span> <span data-de="Und zusammen." data-en="And together.">Und zusammen.</span></h2>
+<p class="text" data-de="FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS." data-en="FASTR is our sprint club in Vienna and the first format by OG SPORTS.">FASTR ist unser Sprint-Club in Wien und das erste Format von OG SPORTS.</p>
+<a class="pill lime" href="https://fastr30.com/join" rel="noopener noreferrer" target="_blank"><span data-de="Mitlaufen" data-en="Run with us">Mitlaufen</span><span aria-hidden="true"> ↗</span></a>
+</div>
+</dialog>
+
+<dialog aria-labelledby="athletes-title" class="notes-dialog layer" id="athletes-dialog">
+<div class="dialog-bar"><span class="label" data-de="OG SPORTS / Sportler" data-en="OG SPORTS / Athletes">OG SPORTS / Sportler</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>
+<div class="notes-inner">
+<h2 class="title" data-de="Gesehen werden." data-en="Being seen." id="athletes-title">Gesehen werden.</h2>
+<p class="text" data-de="Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen." data-en="We back athletes who deserve to be seen, and connect them with brands that fit them.">Wir stehen hinter Sportlerinnen und Sportlern, die es verdienen, gesehen zu werden, und verbinden sie mit Marken, die zu ihnen passen.</p>
+<button class="pill" data-dialog="contact-dialog" type="button"><span data-de="Schreib uns." data-en="Write to us.">Schreib uns.</span></button>
+</div>
+</dialog>
+
+<dialog aria-labelledby="contact-title" class="notes-dialog contact-dialog" id="contact-dialog">
+<div class="dialog-bar"><span class="label" data-de="OG SPORTS / Kontakt" data-en="OG SPORTS / Contact">OG SPORTS / Kontakt</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>
+<div class="notes-inner">
+<h2 data-de="Sportler, Marke oder einfach dabei?" data-en="Athlete, brand, or simply in?" id="contact-title">Sportler, Marke oder einfach dabei?</h2>
+<p class="contact-lead" data-de="Erzähl uns, was du vorhast." data-en="Tell us what you have in mind.">Erzähl uns, was du vorhast.</p>
+<form aria-describedby="contact-preview-note" class="contact-form" id="contact-form">
+<fieldset class="contact-types"><legend class="sr-only" data-de="Ich bin" data-en="I am">Ich bin</legend>
+<label><input checked="" name="type" type="radio" value="athlete"/><span data-de="Sportler" data-en="Athlete">Sportler</span></label>
+<label><input name="type" type="radio" value="brand"/><span data-de="Marke" data-en="Brand">Marke</span></label>
+<label><input name="type" type="radio" value="community"/><span data-de="Dabei sein" data-en="Join in">Dabei sein</span></label>
+</fieldset>
+<div class="form-line"><label data-de="Name" data-en="Name" for="contact-name">Name</label><input autocomplete="name" id="contact-name" maxlength="120" name="name" required=""/></div>
+<div class="form-line"><label data-de="Nachricht" data-en="Message" for="contact-message">Nachricht</label><textarea id="contact-message" maxlength="3000" name="message" required="" rows="3"></textarea></div>
+<button class="button" type="submit"><span data-de="Entwurf erstellen" data-en="Prepare draft">Entwurf erstellen</span></button>
+<p class="form-note" data-de="Vorschau: Der Entwurf bleibt in deinem Browser. Nichts wird versendet oder gespeichert." data-en="Preview: the draft stays in your browser. Nothing is sent or saved." id="contact-preview-note">Vorschau: Der Entwurf bleibt in deinem Browser. Nichts wird versendet oder gespeichert.</p>
+<div class="contact-result" hidden="" role="status">
+<p data-de="Dein Entwurf ist bereit. Es wurde keine Nachricht versendet." data-en="Your draft is ready. No message has been sent.">Dein Entwurf ist bereit. Es wurde keine Nachricht versendet.</p>
+<button class="text-action" id="copy-draft" type="button"><span data-de="Entwurf kopieren" data-en="Copy draft">Entwurf kopieren</span></button>
+<textarea aria-label="Nachrichtenentwurf" class="draft-fallback" data-label-de="Nachrichtenentwurf" data-label-en="Message draft" hidden="" id="draft-fallback" readonly="" rows="6"></textarea>
+</div>
+</form>
+</div>
+</dialog>
+
+<dialog aria-labelledby="imprint-title" class="notes-dialog imprint-dialog" id="imprint-dialog">
+<div class="dialog-bar"><span class="label" data-de="OG SPORTS / Impressum" data-en="OG SPORTS / Legal notice">OG SPORTS / Impressum</span><button aria-label="Schließen" class="close-button" data-close="" data-label-de="Schließen" data-label-en="Close" type="button"><span></span><span></span></button></div>
+<div class="notes-inner">
+<h2 data-de="Impressum" data-en="Legal notice" id="imprint-title">Impressum</h2>
+<p><strong data-de="OG Sports GmbH" data-en="OG Sports GmbH">OG Sports GmbH</strong></p>
+<dl class="imprint-facts">
+<dt data-de="Sitz" data-en="Registered seat">Sitz</dt><dd>Wien</dd>
+<dt data-de="Geschäftsanschrift" data-en="Business address">Geschäftsanschrift</dt><dd>Wollzeile 22/12, 1010 Wien, Österreich</dd>
+<dt data-de="Geschäftsführer" data-en="Managing director">Geschäftsführer</dt><dd>Fabien Damböck</dd>
+<dt data-de="Geschäftszweig" data-en="Line of business">Geschäftszweig</dt><dd data-de="Sportveranstaltungen" data-en="Sports events">Sportveranstaltungen</dd>
+<dt data-de="Firmenbuch" data-en="Company register">Firmenbuch</dt><dd data-de="FN 694755 z, Handelsgericht Wien" data-en="FN 694755 z, Commercial Court of Vienna">FN 694755 z, Handelsgericht Wien</dd>
+</dl>
+<h3 data-de="Offenlegung nach § 25 Mediengesetz" data-en="Disclosure under § 25 Austrian Media Act">Offenlegung nach § 25 Mediengesetz</h3>
+<p data-de="Medieninhaberin: OG Sports GmbH, Wien. Die Website stellt OG SPORTS und seine Projekte vor." data-en="Media owner: OG Sports GmbH, Vienna. The website presents OG SPORTS and its projects.">Medieninhaberin: OG Sports GmbH, Wien. Die Website stellt OG SPORTS und seine Projekte vor.</p>
+</div>
+</dialog>
+<noscript><div class="noscript-note">JavaScript ist deaktiviert. Alle Texte bleiben sichtbar; Sprachwechsel, Impressum-Fenster und Kontaktentwurf benötigen JavaScript.</div></noscript>
+<script src="script.js"></script>
+</body>
+</html>

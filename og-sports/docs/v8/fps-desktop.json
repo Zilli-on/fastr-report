@@ -1,0 +1,10 @@
+{
+  "frames": 1195,
+  "meanFps": 59.9,
+  "p5Fps": 59.5,
+  "worstMs": 17.2,
+  "quality": 1,
+  "fpsSeen": 59.94005994005988,
+  "renderer": "ANGLE (Intel, Intel(R) HD Graphics 530 (0x00001912) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "errors": []
+}

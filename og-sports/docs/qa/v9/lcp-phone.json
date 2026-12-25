@@ -1,0 +1,26 @@
+[
+  {
+    "run": 1,
+    "lcpMs": 1712,
+    "lcpElement": "mark-img",
+    "lcpUrl": "http://127.0.0.1:4517/assets/og-sports-white.svg",
+    "bytesAt6s": 155187,
+    "mercuryLiveAfter6s": true
+  },
+  {
+    "run": 2,
+    "lcpMs": 1808,
+    "lcpElement": "mark-img",
+    "lcpUrl": "http://127.0.0.1:4517/assets/og-sports-white.svg",
+    "bytesAt6s": 155187,
+    "mercuryLiveAfter6s": true
+  },
+  {
+    "run": 3,
+    "lcpMs": 1740,
+    "lcpElement": "mark-img",
+    "lcpUrl": "http://127.0.0.1:4517/assets/og-sports-white.svg",
+    "bytesAt6s": 155187,
+    "mercuryLiveAfter6s": true
+  }
+]
