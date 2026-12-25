@@ -9,7 +9,7 @@ with sync_playwright() as p:
         def mask(): r = pg.evaluate("__lava.mask(2)"); return np.frombuffer(r["m"].encode(), np.uint8).reshape(r["h"], r["w"]) == 49
         A = mask().sum()
         for wait in (1.5, 3, 4):
-            pg.evaluate(f"for (let i = 0; i <= 60; i++) {{ __lava.pointer({x} + {W} * i / 60, {y + H * .35}, true, {T}); __lava.advance(1/60); }} __lava.pointer(0, 0, false); __lava.advance({wait})")
+            pg.evaluate(f"for (let i = 0; i <= 60; i++) {{ __lava.pointer({x} + {W} * i / 60, {y + H * .35}, true, {T}); __lava.advance(1/60); }} __lava.pointer(0, 0, false); for (let i = 0; i < {wait} * 60; i++) __lava.advance(1/60);")
             X, Y = x + W * .3, y + H * .2; M = [mask()]
             for i in range(14):
                 if i >= 6: pg.evaluate(f"__lava.pointer({X + (i - 6) * 6 * U}, {Y}, true, {T})")
